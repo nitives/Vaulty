@@ -9,7 +9,6 @@ interface SidebarPageProps {
   activeFilter: string;
   onFilterChange: (filter: string) => void;
   onContextMenu: (e: React.MouseEvent, id: string, type: "page") => void;
-  isNested?: boolean;
   isRenaming?: boolean;
   renameValue?: string;
   onRenameChange?: (value: string) => void;
@@ -23,7 +22,6 @@ export function SidebarPage({
   activeFilter,
   onFilterChange,
   onContextMenu,
-  isNested = false,
   isRenaming = false,
   renameValue = "",
   onRenameChange,

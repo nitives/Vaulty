@@ -6,9 +6,11 @@ import {
   shell,
   Tray,
   Menu,
+  dialog,
+  utilityProcess,
+  type UtilityProcess,
 } from "electron";
 import path from "path";
-import { spawn, ChildProcess } from "child_process";
 import fs from "fs";
 
 import { getWebAppPath } from "./lib/paths";
@@ -39,10 +41,11 @@ import {
 const isDev = !app.isPackaged;
 
 let mainWindow: BrowserWindow | null = null;
-let nextServer: ChildProcess | null = null;
+let nextServer: UtilityProcess | null = null;
 
 const DEV_SERVER_URL = "http://localhost:3000";
 const PROD_SERVER_PORT = 3000;
+const SERVER_START_TIMEOUT_MS = 30_000;
 let startupUpdateCheckRan = false;
 
 let tray: Tray | null = null;
@@ -127,7 +130,9 @@ function createWindow(): void {
   // Handle external links - open in default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
     if (url.startsWith("http://") || url.startsWith("https://")) {
-      shell.openExternal(url);
+      void shell.openExternal(url).catch((error) => {
+        console.error("Could not open external link:", error);
+      });
     }
     return { action: "deny" };
   });
@@ -230,58 +235,51 @@ async function startNextServer(): Promise<void> {
       serverPath = nestedServerPath;
     }
 
-    const nodeExecutable = getNodeExecutable();
-    nextServer = spawn(nodeExecutable, [serverPath], {
+    // Chromium manages this Node process as a background service, including its
+    // macOS helper identity. Never launch an app executable as a Node server.
+    const server = utilityProcess.fork(serverPath, [], {
       cwd: webAppPath,
       env: {
         ...process.env,
-        ELECTRON_RUN_AS_NODE: "1",
         PORT: String(PROD_SERVER_PORT),
         HOSTNAME: "localhost",
       },
       stdio: "pipe",
-      // Create a process group so we can kill the entire tree on macOS/Linux.
-      detached: process.platform !== "win32",
+      serviceName: "Vaulty Web Server",
     });
+    nextServer = server;
 
-    nextServer.stdout?.on("data", (data) => {
-      const output = data.toString();
-      console.log("[Next.js]", output);
-      if (output.includes("Ready") || output.includes("started")) {
+    let ready = false;
+    let output = "";
+    const timer = setTimeout(() => {
+      reject(new Error("Vaulty's background server did not start within 30 seconds."));
+      server.kill();
+    }, SERVER_START_TIMEOUT_MS);
+
+    server.stdout?.on("data", (data) => {
+      const chunk = data.toString();
+      console.log("[Next.js]", chunk);
+      // Keep a bounded tail so readiness markers split across chunks still work.
+      output = (output + chunk).slice(-4096);
+      if (!ready && /Ready in/.test(output)) {
+        ready = true;
+        clearTimeout(timer);
         resolve();
       }
     });
-
-    nextServer.stderr?.on("data", (data) => {
+    server.stderr?.on("data", (data) => {
       console.error("[Next.js Error]", data.toString());
     });
-
-    nextServer.on("error", reject);
-    setTimeout(resolve, 3000);
+    server.on("exit", (code) => {
+      clearTimeout(timer);
+      if (nextServer === server) nextServer = null;
+      if (!ready) {
+        reject(new Error(`Vaulty's background server exited before startup (code ${code}).`));
+      } else if (!isQuitting) {
+        dialog.showErrorBox("Vaulty server stopped", "The background server stopped unexpectedly. Quit and reopen Vaulty.");
+      }
+    });
   });
-}
-
-function getNodeExecutable(): string {
-  if (process.platform !== "darwin") {
-    return process.execPath;
-  }
-
-  const executableName = path.basename(process.execPath);
-  const helperPath = path.resolve(
-    path.dirname(process.execPath),
-    "..",
-    "Frameworks",
-    `${executableName} Helper.app`,
-    "Contents",
-    "MacOS",
-    `${executableName} Helper`,
-  );
-
-  if (!fs.existsSync(helperPath)) {
-    throw new Error(`Vaulty background helper is missing: ${helperPath}`);
-  }
-
-  return helperPath;
 }
 
 async function loadApp(): Promise<void> {
@@ -402,6 +400,10 @@ app.whenReady().then(async () => {
     startupUpdateCheckRan = true;
     void checkForUpdates();
   }
+}).catch((error) => {
+  console.error("Vaulty startup failed:", error);
+  dialog.showErrorBox("Vaulty could not start", error instanceof Error ? error.message : String(error));
+  app.quit();
 });
 
 app.on("window-all-closed", () => {
@@ -424,27 +426,9 @@ app.on("activate", async () => {
 });
 
 function killNextServer(): void {
-  if (!nextServer) return;
-  const pid = nextServer.pid;
-  if (pid) {
-    try {
-      if (process.platform === "win32") {
-        // On Windows, kill the entire process tree so no orphaned Node processes remain
-        spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
-          stdio: "ignore",
-          detached: true,
-        }).unref();
-      } else {
-        // On macOS/Linux, kill the process group
-        process.kill(-pid, "SIGTERM");
-      }
-    } catch {
-      nextServer.kill("SIGKILL");
-    }
-  } else {
-    nextServer.kill("SIGKILL");
-  }
+  const server = nextServer;
   nextServer = null;
+  server?.kill();
 }
 
 app.on("before-quit", () => {

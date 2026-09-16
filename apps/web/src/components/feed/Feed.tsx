@@ -71,7 +71,6 @@ function renderPulseContent(content: string) {
       <div
         suppressHydrationWarning
         className="prose prose-neutral max-w-none text-sm dark:prose-invert"
-        // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
       />
     );

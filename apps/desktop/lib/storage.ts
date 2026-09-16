@@ -1,4 +1,5 @@
 import fs from "fs";
+import { writeJsonFile } from "./json-file";
 import path from "path";
 import {
   getVaultyDataPath,
@@ -333,9 +334,10 @@ export function loadItems(): StoredItem[] {
 export function saveItems(items: StoredItem[]): void {
   try {
     ensureDataDirectories();
-    fs.writeFileSync(getItemsFilePath(), JSON.stringify(items, null, 2));
+    writeJsonFile(getItemsFilePath(), items);
   } catch (err) {
     console.error("Failed to save items:", err);
+    throw err;
   }
 }
 
@@ -409,9 +411,10 @@ export function loadFolders(): StoredFolder[] {
 export function saveFolders(folders: StoredFolder[]): void {
   try {
     ensureDataDirectories();
-    fs.writeFileSync(getFoldersFilePath(), JSON.stringify(folders, null, 2));
+    writeJsonFile(getFoldersFilePath(), folders);
   } catch (err) {
     console.error("Failed to save folders:", err);
+    throw err;
   }
 }
 
@@ -433,9 +436,10 @@ export function loadPages(): StoredPage[] {
 export function savePages(pages: StoredPage[]): void {
   try {
     ensureDataDirectories();
-    fs.writeFileSync(getPagesFilePath(), JSON.stringify(pages, null, 2));
+    writeJsonFile(getPagesFilePath(), pages);
   } catch (err) {
     console.error("Failed to save pages:", err);
+    throw err;
   }
 }
 
@@ -482,9 +486,10 @@ export function loadPulses(): StoredPulse[] {
 export function savePulses(pulses: StoredPulse[]): void {
   try {
     ensureDataDirectories();
-    fs.writeFileSync(getPulsesFilePath(), JSON.stringify(pulses, null, 2));
+    writeJsonFile(getPulsesFilePath(), pulses);
   } catch (err) {
     console.error("Failed to save pulses:", err);
+    throw err;
   }
 }
 
@@ -537,9 +542,10 @@ export function loadPulseItems(): StoredPulseItem[] {
 export function savePulseItems(items: StoredPulseItem[]): void {
   try {
     ensureDataDirectories();
-    fs.writeFileSync(getPulseItemsFilePath(), JSON.stringify(items, null, 2));
+    writeJsonFile(getPulseItemsFilePath(), items);
   } catch (err) {
     console.error("Failed to save pulse items:", err);
+    throw err;
   }
 }
 
@@ -890,9 +896,10 @@ export function loadTrash(): TrashedItem[] {
 export function saveTrash(items: TrashedItem[]): void {
   try {
     ensureDataDirectories();
-    fs.writeFileSync(getTrashFilePath(), JSON.stringify(items, null, 2));
+    writeJsonFile(getTrashFilePath(), items);
   } catch (err) {
     console.error("Failed to save trash:", err);
+    throw err;
   }
 }
 

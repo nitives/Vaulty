@@ -1,71 +1,8 @@
 import { contextBridge, ipcRenderer } from "electron";
 
-// Stored item type (dates as ISO strings for serialization)
-interface StoredItem {
-  id: string;
-  type: "note" | "image" | "link" | "reminder" | "audio" | "video";
-  content: string;
-  tags: string[];
-  createdAt: string;
-  updatedAt?: string;
-  reminder?: string;
-  imageUrl?: string;
-  imageUrls?: string[];
-  size?: number;
-  analyzed?: {
-    tags: string[];
-    content: string;
-  };
-  metadata?: {
-    title?: string;
-    description?: string;
-    image?: string;
-  };
-}
-
-interface StoredFolder {
-  id: string;
-  name: string;
-  createdAt: string;
-  updatedAt?: string;
-  parentFolderId: string | null;
-}
-
-interface StoredPage {
-  id: string;
-  folderId: string | null;
-  name: string;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-interface TrashedItem {
-  item: StoredItem;
-  deletedAt: string;
-}
-
-interface StoredPulse {
-  id: string;
-  name: string;
-  heartbeat: string;
-  lastChecked: string | null;
-  lastAnchorValue: string | null;
-  enabled: boolean;
-  addedAt: string;
-  filePath?: string;
-}
-
-interface StoredPulseItem {
-  id: string;
-  pulseId: string;
-  title: string;
-  content: string;
-  url?: string;
-  isSeen: boolean;
-  createdAt: string;
-  expiresAt?: string;
-  anchorValue?: string;
-}
+import type {
+  StoredItem, StoredFolder, StoredPage, TrashedItem, StoredPulse, StoredPulseItem,
+} from "./lib/storage";
 
 type UpdateState =
   | "idle"

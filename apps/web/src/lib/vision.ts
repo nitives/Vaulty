@@ -1,58 +1,32 @@
 import Tesseract from "tesseract.js";
 import {
   Florence2ForConditionalGeneration,
-  AutoProcessor,
+  Florence2Processor,
+  Tensor,
   RawImage,
 } from "@huggingface/transformers";
 
-// Configure transformers.js to use the CDN for WebAssembly files if needed
-// env.allowLocalModels = false;
-// env.useBrowserCache = true;
+const FLORENCE_MODEL_ID = "onnx-community/Florence-2-base-ft";
+const OCR_MIN_CONFIDENCE = 60;
 
-// Use 'any' to avoid complicated internal typings in transformers.js v3
-let vlmModel: any = null;
-let vlmProcessor: any = null;
-let isVlmLoading = false;
+async function initializeFlorence() {
+  const processor = await Florence2Processor.from_pretrained(FLORENCE_MODEL_ID);
+  const model = await Florence2ForConditionalGeneration.from_pretrained(
+    FLORENCE_MODEL_ID,
+    { dtype: { embed_tokens: "fp16", vision_encoder: "fp16", encoder_model: "q4", decoder_model_merged: "q4" } },
+  );
+  return { model, processor };
+}
 
-/**
- * Loads the Vision-Language Model (VLM) via transformers.js.
- */
-async function loadFlorence() {
-  if (vlmModel && vlmProcessor)
-    return { model: vlmModel, processor: vlmProcessor };
+let florencePromise: ReturnType<typeof initializeFlorence> | null = null;
 
-  if (isVlmLoading) {
-    // Wait if it's currently loading
-    while (isVlmLoading) await new Promise((r) => setTimeout(r, 100));
-    return { model: vlmModel, processor: vlmProcessor };
-  }
-
-  isVlmLoading = true;
-  try {
-    console.log("Loading Florence model...");
-    const model_id = "onnx-community/Florence-2-base-ft";
-
-    vlmProcessor = await AutoProcessor.from_pretrained(model_id);
-    vlmModel = await Florence2ForConditionalGeneration.from_pretrained(
-      model_id,
-      {
-        dtype: {
-          embed_tokens: "fp16",
-          vision_encoder: "fp16",
-          encoder_model: "q4",
-          decoder_model_merged: "q4",
-        },
-      },
-    );
-
-    console.log("Florence model loaded successfully");
-  } catch (e) {
-    console.error("Failed to load Florence model:", e);
-  } finally {
-    isVlmLoading = false;
-  }
-
-  return { model: vlmModel, processor: vlmProcessor };
+function loadFlorence() {
+  // Concurrent callers share one load; failed loads remain retryable.
+  florencePromise ??= initializeFlorence().catch((error) => {
+    florencePromise = null;
+    throw error;
+  });
+  return florencePromise;
 }
 
 export interface VisionResult {
@@ -82,18 +56,17 @@ export async function processImage(
 
     // Clean up extracted text (remove extra whitespace and low-confidence gibberish)
     if (tesseractResult.data) {
-      const data = tesseractResult.data as any; // Cast to access 'lines' which is present in Tesseract.js output
-
-      if (data.lines && Array.isArray(data.lines)) {
-        // Filter out noisy lines often caused by patterns/textures (confidence < 60)
-        const validLines = data.lines
-          .filter((line: any) => line.confidence > 60)
-          .map((line: any) => line.text.trim())
-          .filter((text: string) => text.length > 0);
-
-        result.text = validLines.join("\n");
-      } else if (data.text && data.confidence > 60) {
-        // Fallback
+      const data = tesseractResult.data;
+      const lines = data.blocks?.flatMap((block) =>
+        block.paragraphs.flatMap((paragraph) => paragraph.lines),
+      );
+      if (lines?.length) {
+        result.text = lines
+          .filter((line) => line.confidence > OCR_MIN_CONFIDENCE)
+          .map((line) => line.text.trim())
+          .filter(Boolean)
+          .join("\n");
+      } else if (data.confidence > OCR_MIN_CONFIDENCE) {
         result.text = data.text.trim();
       }
     }
@@ -120,6 +93,10 @@ export async function processImage(
           ...inputs,
           max_new_tokens: 100,
         });
+
+        if (!(generatedIds instanceof Tensor)) {
+          throw new Error("Florence returned an unexpected generation result.");
+        }
 
         // Decode the output back into a readable string
         const generatedText = processor.batch_decode(generatedIds, {

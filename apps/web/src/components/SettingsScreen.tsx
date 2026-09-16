@@ -1412,7 +1412,7 @@ function SyncSection() {
         <SettingsSection title="Account">
           <SettingsRow
             label="Supabase"
-            description="Add Supabase environment values before signing in"
+            description="This build is missing account configuration. Install an updated Vaulty release."
           >
             <span className="text-xs text-neutral-500 dark:text-neutral-400">
               Not configured

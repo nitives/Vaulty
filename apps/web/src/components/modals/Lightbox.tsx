@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { sfXmark } from "@bradleyhodges/sfsymbols";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
+
+const subscribeToHydration = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 interface LightboxProps {
   isOpen: boolean;
@@ -20,20 +24,14 @@ export function Lightbox({
   imageUrl,
   alt = "",
 }: LightboxProps) {
-  const [mounted, setMounted] = useState(false);
-  const [isZoomed, setIsZoomed] = useState(false);
+  const mounted = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
+  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
+  const isZoomed = zoomedImage === imageUrl;
+  if (!isOpen && zoomedImage !== null) setZoomedImage(null);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setIsZoomed(false);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         onClose();
@@ -45,7 +43,7 @@ export function Lightbox({
     }
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = previousOverflow;
     };
   }, [isOpen, onClose]);
 
@@ -64,6 +62,7 @@ export function Lightbox({
         >
           <button
             onClick={onClose}
+            aria-label="Close image"
             className={clsx(
               "cursor-pointer",
               "absolute top-4 right-4 z-[101] flex items-center justify-center",
@@ -87,7 +86,7 @@ export function Lightbox({
             )}
             onClick={(e) => {
               e.stopPropagation();
-              setIsZoomed(!isZoomed);
+              setZoomedImage(isZoomed ? null : imageUrl);
             }}
             draggable={false}
           />

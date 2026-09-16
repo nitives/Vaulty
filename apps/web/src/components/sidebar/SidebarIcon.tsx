@@ -1,7 +1,6 @@
 "use client";
 
 import { useSettings } from "@/lib/settings";
-import { useEffect, useState } from "react";
 
 interface SidebarIconProps {
   size?: number;

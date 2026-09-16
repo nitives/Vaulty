@@ -54,7 +54,6 @@ interface SidebarFolderProps {
     type: "folder" | "page",
     currentName: string,
   ) => void;
-  isCompact?: boolean;
 }
 
 export function SidebarFolder({
@@ -91,7 +90,6 @@ export function SidebarFolder({
   onRenameCancel,
   renamingTarget,
   onStartRename,
-  isCompact,
 }: SidebarFolderProps) {
   const renameInputRef = useRef<HTMLInputElement>(null);
   const isExpanded = isFolderExpanded(folder.id);
@@ -336,7 +334,6 @@ export function SidebarFolder({
                 <SidebarPage
                   key={page.id}
                   page={page}
-                  isNested
                   activeFilter={activeFilter}
                   onFilterChange={onFilterChange}
                   onContextMenu={onContextMenu}

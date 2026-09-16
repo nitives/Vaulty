@@ -700,7 +700,6 @@ export function Sidebar({
                       onRenameCancel={handleRenameCancel}
                       renamingTarget={renamingTarget}
                       onStartRename={handleStartRename}
-                      isCompact={settings.compactMode}
                     />
                   );
                 })}

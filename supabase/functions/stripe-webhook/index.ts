@@ -1,4 +1,4 @@
-import Stripe from "npm:stripe";
+import Stripe from "npm:stripe@22.6.2";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.2";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { getSupabaseSecretKey } from "../_shared/supabase-env.ts";
@@ -18,9 +18,8 @@ function stringId(value: unknown): string | null {
 function activeUntilFromSubscription(
   subscription: Stripe.Subscription,
 ): string | null {
-  return subscription.current_period_end
-    ? new Date(subscription.current_period_end * 1000).toISOString()
-    : null;
+  const periodEnd = subscription.items.data[0]?.current_period_end;
+  return periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
 }
 
 function subscriptionPriceId(subscription: Stripe.Subscription): string | null {
@@ -120,9 +119,6 @@ Deno.serve(async (req) => {
     status: string;
     activeUntil: string | null;
   }) {
-    const table = isSupporterPlan(values.plan)
-      ? "supporter_entitlements"
-      : "sync_entitlements";
     const basePayload = {
       user_id: values.userId,
       provider: "stripe",
@@ -133,17 +129,17 @@ Deno.serve(async (req) => {
       active_until: values.activeUntil,
       updated_at: new Date().toISOString(),
     };
-    const payload = isSupporterPlan(values.plan)
-      ? {
-          ...basePayload,
-          provider_checkout_session_id: values.checkoutSessionId ?? null,
-        }
-      : {
-          ...basePayload,
-          plan: values.plan,
-        };
-
-    const { error } = await supabase.from(table).upsert(payload);
+    const { error } = isSupporterPlan(values.plan)
+      ? await supabase.from("supporter_entitlements").upsert({
+        ...basePayload,
+        ...(values.checkoutSessionId
+          ? { provider_checkout_session_id: values.checkoutSessionId }
+          : {}),
+      })
+      : await supabase.from("sync_entitlements").upsert({
+        ...basePayload,
+        plan: values.plan,
+      });
 
     if (error) {
       throw new Error(error.message);
@@ -151,8 +147,17 @@ Deno.serve(async (req) => {
   }
 
   try {
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
+      // Retrieve current state so a delayed/retried event cannot undo payment success.
+      const session = await stripe.checkout.sessions.retrieve(
+        event.data.object.id,
+      );
+      if (session.payment_status === "unpaid") {
+        return jsonResponse({ received: true });
+      }
       const subscriptionId = stringId(session.subscription);
       const customerId = stringId(session.customer);
       const subscription = subscriptionId
@@ -165,8 +170,7 @@ Deno.serve(async (req) => {
         session.metadata?.plan ?? subscription?.metadata?.plan,
         priceId,
       );
-      const userId =
-        session.client_reference_id ??
+      const userId = session.client_reference_id ??
         session.metadata?.supabase_user_id ??
         subscription?.metadata?.supabase_user_id;
 
@@ -178,10 +182,11 @@ Deno.serve(async (req) => {
           checkoutSessionId: session.id,
           subscriptionId,
           priceId,
-          status:
-            subscription?.status ??
-            (session.payment_status === "paid" ? "active" : "inactive"),
-          activeUntil: subscription ? activeUntilFromSubscription(subscription) : null,
+          status: subscription?.status ??
+            "active",
+          activeUntil: subscription
+            ? activeUntilFromSubscription(subscription)
+            : null,
         });
       }
     }
@@ -190,7 +195,9 @@ Deno.serve(async (req) => {
       event.type === "customer.subscription.updated" ||
       event.type === "customer.subscription.deleted"
     ) {
-      const subscription = event.data.object as Stripe.Subscription;
+      const subscription = await stripe.subscriptions.retrieve(
+        event.data.object.id,
+      );
       const userId = subscription.metadata?.supabase_user_id;
       const priceId = subscriptionPriceId(subscription);
 

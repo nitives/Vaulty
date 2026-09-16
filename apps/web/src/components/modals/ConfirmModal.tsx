@@ -1,7 +1,6 @@
 import clsx from "clsx";
 import { motion, AnimatePresence } from "motion/react";
 import { useSettings } from "@/lib/settings";
-import { buttonStyles } from "@/styles/Button";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -80,7 +79,7 @@ export function ConfirmModal({
                   "transition-colors",
                   "bg-white/0 hover:bg-black/5",
                   "dark:bg-white/0 dark:hover:bg-white/5",
-                  "text-white/10 hover:text-neutral-900",
+                  "text-neutral-600 hover:text-neutral-900",
                   "dark:text-white/75 dark:hover:text-white/50",
                 )}
               >
@@ -96,15 +95,11 @@ export function ConfirmModal({
                   "rounded-lg",
                   "h-fit",
                   "transition-colors",
-                  "bg-red-500/10 hover:bg-red-500/20",
-                  // "dark:bg-white/0 dark:hover:bg-white/5",
-                  "text-white/10 hover:text-neutral-900",
-                  "dark:text-red-500/75 dark:hover:text-red-500/100",
+                  isDestructive
+                    ? "bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400"
+                    : "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400",
                 )}
-                // className={clsx(
-                //   "rounded-lg px-4 py-2 text-sm font-medium text-white transition-opacity",
-                //   isDestructive ? buttonStyles.danger : buttonStyles.primary,
-                // )}
+
               >
                 {confirmLabel}
               </button>

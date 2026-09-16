@@ -30,6 +30,7 @@ exports.emptyTrash = emptyTrash;
 exports.cleanupOldTrash = cleanupOldTrash;
 exports.clearAllData = clearAllData;
 const fs_1 = __importDefault(require("fs"));
+const json_file_1 = require("./json-file");
 const path_1 = __importDefault(require("path"));
 const paths_1 = require("./paths");
 function asIsoDate(value) {
@@ -240,10 +241,11 @@ function loadItems() {
 function saveItems(items) {
     try {
         ensureDataDirectories();
-        fs_1.default.writeFileSync((0, paths_1.getItemsFilePath)(), JSON.stringify(items, null, 2));
+        (0, json_file_1.writeJsonFile)((0, paths_1.getItemsFilePath)(), items);
     }
     catch (err) {
         console.error("Failed to save items:", err);
+        throw err;
     }
 }
 function loadFolders() {
@@ -308,10 +310,11 @@ function loadFolders() {
 function saveFolders(folders) {
     try {
         ensureDataDirectories();
-        fs_1.default.writeFileSync((0, paths_1.getFoldersFilePath)(), JSON.stringify(folders, null, 2));
+        (0, json_file_1.writeJsonFile)((0, paths_1.getFoldersFilePath)(), folders);
     }
     catch (err) {
         console.error("Failed to save folders:", err);
+        throw err;
     }
 }
 function loadPages() {
@@ -332,10 +335,11 @@ function loadPages() {
 function savePages(pages) {
     try {
         ensureDataDirectories();
-        fs_1.default.writeFileSync((0, paths_1.getPagesFilePath)(), JSON.stringify(pages, null, 2));
+        (0, json_file_1.writeJsonFile)((0, paths_1.getPagesFilePath)(), pages);
     }
     catch (err) {
         console.error("Failed to save pages:", err);
+        throw err;
     }
 }
 function loadPulses() {
@@ -376,10 +380,11 @@ function loadPulses() {
 function savePulses(pulses) {
     try {
         ensureDataDirectories();
-        fs_1.default.writeFileSync((0, paths_1.getPulsesFilePath)(), JSON.stringify(pulses, null, 2));
+        (0, json_file_1.writeJsonFile)((0, paths_1.getPulsesFilePath)(), pulses);
     }
     catch (err) {
         console.error("Failed to save pulses:", err);
+        throw err;
     }
 }
 function loadPulseItems() {
@@ -425,10 +430,11 @@ function loadPulseItems() {
 function savePulseItems(items) {
     try {
         ensureDataDirectories();
-        fs_1.default.writeFileSync((0, paths_1.getPulseItemsFilePath)(), JSON.stringify(items, null, 2));
+        (0, json_file_1.writeJsonFile)((0, paths_1.getPulseItemsFilePath)(), items);
     }
     catch (err) {
         console.error("Failed to save pulse items:", err);
+        throw err;
     }
 }
 function getSafeMediaFileTarget(baseDirectory, filename) {
@@ -702,10 +708,11 @@ function loadTrash() {
 function saveTrash(items) {
     try {
         ensureDataDirectories();
-        fs_1.default.writeFileSync((0, paths_1.getTrashFilePath)(), JSON.stringify(items, null, 2));
+        (0, json_file_1.writeJsonFile)((0, paths_1.getTrashFilePath)(), items);
     }
     catch (err) {
         console.error("Failed to save trash:", err);
+        throw err;
     }
 }
 function moveToTrash(item) {

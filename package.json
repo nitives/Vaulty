@@ -14,7 +14,10 @@
     "build:all": "npm run build:web && npm run build:desktop",
     "package:desktop": "npm run package --workspace apps/desktop",
     "publish:desktop": "npm run publish --workspace apps/desktop",
-    "collect": "tsc -p scripts/tsconfig.collect.json && node scripts/.compiled/collect.js"
+    "collect": "tsc -p scripts/tsconfig.collect.json && node scripts/.compiled/collect.js",
+    "test": "npm run build:desktop && node --test tests/*.test.*",
+    "check:billing": "deno check --config supabase/functions/deno.json supabase/functions/create-checkout-session/index.ts supabase/functions/customer-portal/index.ts supabase/functions/stripe-webhook/index.ts && deno test --allow-env --config supabase/functions/deno.json supabase/functions/billing_test.ts",
+    "test:desktop-server": "npm run build:all && npm run prep:web --workspace apps/desktop && electron tests/background-server.electron.cjs"
   },
   "devDependencies": {
     "@types/uuid": "^10.0.0",

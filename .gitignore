@@ -20,6 +20,7 @@ apps/desktop/node_modules
 apps/web/.next
 apps/desktop/resources
 apps/desktop/release
+apps/desktop/release-validation
 
 # production
 /build

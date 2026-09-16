@@ -1,5 +1,3 @@
-import { sfXmark } from "@bradleyhodges/sfsymbols";
-import SFIcon from "@bradleyhodges/sfsymbols-react";
 import clsx from "clsx";
 import { motion } from "motion/react";
 

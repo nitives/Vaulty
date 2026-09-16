@@ -1,9 +1,12 @@
-import Stripe from "npm:stripe";
+import {
+  type BillingPlanId,
+  parseBillingPlan,
+  readAppUrl,
+} from "../_shared/billing.ts";
+import Stripe from "npm:stripe@22.6.2";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.2";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { getSupabasePublishableKey } from "../_shared/supabase-env.ts";
-
-type BillingPlanId = "sync_monthly" | "sync_yearly" | "supporter";
 
 function getPlanPriceId(plan: BillingPlanId): string | undefined {
   if (plan === "sync_yearly") {
@@ -20,33 +23,6 @@ function getPlanPriceId(plan: BillingPlanId): string | undefined {
     Deno.env.get("STRIPE_PRICE_ID");
 }
 
-async function readRequestedPlan(req: Request): Promise<BillingPlanId> {
-  try {
-    const body = (await req.json()) as { plan?: unknown };
-    if (body.plan === "sync_yearly" || body.plan === "supporter") {
-      return body.plan;
-    }
-    return "sync_monthly";
-  } catch {
-    return "sync_monthly";
-  }
-}
-
-function readAppUrl(): string | null {
-  const rawValue = Deno.env.get("APP_URL")?.trim();
-  if (!rawValue) return null;
-
-  try {
-    const url = new URL(rawValue);
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      return null;
-    }
-    return url.toString().replace(/\/+$/, "");
-  } catch {
-    return null;
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -59,11 +35,14 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const publishableKey = getSupabasePublishableKey();
   const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
-  const plan = await readRequestedPlan(req);
+  const plan = parseBillingPlan(await req.json().catch(() => null));
+  if (!plan) return jsonResponse({ error: "Invalid billing plan." }, 400);
   const priceId = getPlanPriceId(plan);
   const appUrl = readAppUrl();
 
-  if (!supabaseUrl || !publishableKey || !stripeSecretKey || !priceId || !appUrl) {
+  if (
+    !supabaseUrl || !publishableKey || !stripeSecretKey || !priceId || !appUrl
+  ) {
     return jsonResponse({ error: `${plan} billing is not configured.` }, 500);
   }
 
@@ -95,16 +74,15 @@ Deno.serve(async (req) => {
   } = syncEntitlement?.provider_customer_id
     ? { data: null, error: null }
     : await supabase
-        .from("supporter_entitlements")
-        .select("provider_customer_id")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
+      .from("supporter_entitlements")
+      .select("provider_customer_id")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
   if (supporterEntitlementError) {
     return jsonResponse({ error: supporterEntitlementError.message }, 500);
   }
 
-  const customerId =
-    syncEntitlement?.provider_customer_id ??
+  const customerId = syncEntitlement?.provider_customer_id ??
     supporterEntitlement?.provider_customer_id ??
     null;
 
@@ -114,7 +92,10 @@ Deno.serve(async (req) => {
     price = await stripe.prices.retrieve(priceId);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return jsonResponse({ error: `Could not load Stripe price: ${message}` }, 500);
+    return jsonResponse(
+      { error: `Could not load Stripe price: ${message}` },
+      500,
+    );
   }
 
   const mode = price.type === "recurring" ? "subscription" : "payment";
@@ -152,7 +133,10 @@ Deno.serve(async (req) => {
     session = await stripe.checkout.sessions.create(checkoutParams);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return jsonResponse({ error: `Could not create checkout: ${message}` }, 500);
+    return jsonResponse(
+      { error: `Could not create checkout: ${message}` },
+      500,
+    );
   }
 
   return jsonResponse({ url: session.url });

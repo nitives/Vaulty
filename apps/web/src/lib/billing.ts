@@ -101,60 +101,28 @@ function openExternalUrl(url: string): void {
   window.open(safeUrl, "_blank", "noopener,noreferrer");
 }
 
-export async function getSyncEntitlement(): Promise<SyncEntitlement | null> {
-  if (!supabaseConfig.isConfigured) return null;
+const ENTITLEMENT_COLUMNS = "status,active_until,provider_price_id,provider_subscription_id";
 
+async function getEntitlement<T>(table: "sync_entitlements" | "supporter_entitlements", select: string): Promise<T | null> {
+  if (!supabaseConfig.isConfigured) return null;
   const session = await getActiveSession();
   if (!session) return null;
 
-  const search = new URLSearchParams({
-    select: "plan,status,active_until,provider_price_id,provider_subscription_id",
-    user_id: `eq.${session.user.id}`,
-    limit: "1",
+  const search = new URLSearchParams({ select, user_id: `eq.${session.user.id}`, limit: "1" });
+  const response = await fetch(`${supabaseConfig.url}/rest/v1/${table}?${search}`, {
+    headers: getSupabaseHeaders(session.accessToken),
   });
-
-  const response = await fetch(
-    `${supabaseConfig.url}/rest/v1/sync_entitlements?${search.toString()}`,
-    {
-      method: "GET",
-      headers: getSupabaseHeaders(session.accessToken),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(await readSupabaseError(response));
-  }
-
-  const rows = (await response.json()) as SyncEntitlement[];
+  if (!response.ok) throw new Error(await readSupabaseError(response));
+  const rows = (await response.json()) as T[];
   return rows[0] ?? null;
 }
 
-export async function getSupporterEntitlement(): Promise<SupporterEntitlement | null> {
-  if (!supabaseConfig.isConfigured) return null;
+export function getSyncEntitlement(): Promise<SyncEntitlement | null> {
+  return getEntitlement("sync_entitlements", `plan,${ENTITLEMENT_COLUMNS}`);
+}
 
-  const session = await getActiveSession();
-  if (!session) return null;
-
-  const search = new URLSearchParams({
-    select: "status,active_until,provider_price_id,provider_subscription_id",
-    user_id: `eq.${session.user.id}`,
-    limit: "1",
-  });
-
-  const response = await fetch(
-    `${supabaseConfig.url}/rest/v1/supporter_entitlements?${search.toString()}`,
-    {
-      method: "GET",
-      headers: getSupabaseHeaders(session.accessToken),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(await readSupabaseError(response));
-  }
-
-  const rows = (await response.json()) as SupporterEntitlement[];
-  return rows[0] ?? null;
+export function getSupporterEntitlement(): Promise<SupporterEntitlement | null> {
+  return getEntitlement("supporter_entitlements", ENTITLEMENT_COLUMNS);
 }
 
 export async function getBillingEntitlements(): Promise<BillingEntitlements> {
