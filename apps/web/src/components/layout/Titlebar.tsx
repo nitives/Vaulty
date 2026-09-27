@@ -113,19 +113,6 @@ export function Titlebar({
     return () => window.removeEventListener("resize", handleResize);
   }, [isElectron, updateMaximizedState]);
 
-  const handleMinimize = () => {
-    getElectronAPI()?.minimizeWindow();
-  };
-
-  const handleMaximize = async () => {
-    await getElectronAPI()?.maximizeWindow();
-    updateMaximizedState();
-  };
-
-  const handleClose = () => {
-    getElectronAPI()?.closeWindow();
-  };
-
   // Don't render titlebar in browser (non-Electron)
   // if (!isElectron) {
   //   return null;
