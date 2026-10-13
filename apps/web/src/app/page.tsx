@@ -346,7 +346,6 @@ export default function Home() {
           // "transparent:bg-white/0 transparent:dark:bg-black/0",
         )}
       >
-        <SidebarCornerShape />
         {/* Sidebar */}
         <Sidebar
           activeFilter={activeFilter}
@@ -377,12 +376,15 @@ export default function Home() {
 
         {/* Main Content */}
         <main
+          data-sidebar-collapsed={sidebarCollapsed}
+          data-reduce-motion={settings.reduceMotion ?? false}
           className={clsx(
             "relative flex flex-1 flex-col overflow-hidden transition-colors",
             "bg-[var(--main-content-background-tint-light)]",
             "dark:bg-[var(--main-content-background-tint-dark)]",
           )}
         >
+          <SidebarCornerShape />
           {/* Floating UI Container */}
           <div className="absolute top-4 right-6 z-50 flex flex-col items-end gap-2">
             <AnimatePresence mode="popLayout">

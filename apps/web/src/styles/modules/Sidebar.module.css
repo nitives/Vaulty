@@ -146,14 +146,31 @@
 
 .sidebarCornerShape {
   --sidebarCornerShape-size: 24px;
-  --sidebarCornerShape-offset: 250px;
   position: absolute;
-  top: 36px;
-  left: var(--sidebarCornerShape-offset);
+  top: 0;
+  left: 0;
   width: var(--sidebarCornerShape-size);
   height: var(--sidebarCornerShape-size);
   z-index: 10;
   background-color: transparent;
+  pointer-events: none;
+  transform: scale(1);
+  transform-origin: top left;
+  transition: transform 0.44s cubic-bezier(0.308, 0.003, 0.142, 1);
+}
+
+:global([data-sidebar-collapsed="true"]) .sidebarCornerShape {
+  transform: scale(0);
+}
+
+:global([data-reduce-motion="true"]) .sidebarCornerShape {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebarCornerShape {
+    transition: none;
+  }
 }
 
 :global(.titlebar-transparent) .sidebarCornerShape,
