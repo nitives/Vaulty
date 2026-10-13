@@ -32,7 +32,7 @@ import { Item } from "../items/ItemCard";
 import { generateId } from "@/lib/utils";
 import { useSettings } from "@/lib/settings";
 import { SidebarFolder } from "./SidebarFolder";
-import { SidebarPage } from "./SidebarPage";
+import { SidebarPageButton } from "./SidebarPageButton";
 import {
   DndContext,
   closestCenter,
@@ -460,18 +460,14 @@ export function Sidebar({
     <motion.aside
       id="vaulty-sidebar"
       suppressHydrationWarning
-      className={clsx(
-        "flex flex-col overflow-hidden", // important for width: 0
-        "border-r",
-        "border-[var(--edge-border-color-light)] dark:border-[var(--edge-border-color-dark)]",
-        "bg-white dark:bg-neutral-900",
-        "sidebar",
-      )}
+      className={clsx("relative", "flex flex-col overflow-hidden", "sidebar")}
       // Motion animates the width directly (0px -> 224px)
       animate={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
       initial={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
       transition={{ duration: 0.44, ease: [0.308, 0.003, 0.142, 1] }}
-      style={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
+      style={{
+        width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH,
+      }}
     >
       {/* Inner wrapper: fixed width so content clips instead of squishing */}
       <div
@@ -612,7 +608,7 @@ export function Sidebar({
 
                 {/* Pages without a folder */}
                 {rootPages.map((page) => (
-                  <SidebarPage
+                  <SidebarPageButton
                     key={page.id}
                     page={page}
                     activeFilter={activeFilter}

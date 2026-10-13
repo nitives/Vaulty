@@ -29,6 +29,7 @@ import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { sfArrowDown, sfArrowUp } from "@bradleyhodges/sfsymbols";
 import { TagFilter } from "@/components/layout/TagFilter";
 import { ProgressiveBlur } from "@/components/ui/ProgressiveBlur";
+import { SidebarCornerShape } from "@/components/sidebar/SidebarCornerShape";
 
 function subscribeToHydration() {
   return () => {};
@@ -345,6 +346,7 @@ export default function Home() {
           // "transparent:bg-white/0 transparent:dark:bg-black/0",
         )}
       >
+        <SidebarCornerShape />
         {/* Sidebar */}
         <Sidebar
           activeFilter={activeFilter}
@@ -476,7 +478,7 @@ export default function Home() {
           <div
             ref={scrollRef}
             onScroll={handleScroll}
-            className="content-area flex-1 overflow-y-auto px-3 py-6 flex"
+            className="content-area flex-1 overflow-y-auto px-1.5 py-6 flex"
           >
             {progressiveScrollFeedBlur && (
               <ProgressiveBlur

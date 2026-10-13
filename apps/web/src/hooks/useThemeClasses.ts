@@ -16,7 +16,7 @@ export function useThemeClasses(settings: AppSettings) {
 
   // Toggle body class for sidebar transparent mode
   useEffect(() => {
-    if (settings.sidebarTransparent) {
+    if (settings.transparency && settings.sidebarTransparent) {
       document.body.classList.add("sidebar-transparent");
     } else {
       document.body.classList.remove("sidebar-transparent");
@@ -24,7 +24,7 @@ export function useThemeClasses(settings: AppSettings) {
     return () => {
       document.body.classList.remove("sidebar-transparent");
     };
-  }, [settings.sidebarTransparent]);
+  }, [settings.transparency, settings.sidebarTransparent]);
 
   // Sync input bar position class with settings
   useEffect(() => {

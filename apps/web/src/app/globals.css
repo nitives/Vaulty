@@ -6,7 +6,7 @@
 /* ------------------------------ */
 
 @custom-variant transparent (&:is(.transparent-mode *));
-@custom-variant sidebar-transparent (&:is(.sidebar-transparent *));
+@custom-variant sidebar-transparent (&:is(.transparent-mode.sidebar-transparent *));
 @custom-variant pointer-cursors (&:is(.pointer-cursors *));
 
 :root {
@@ -25,6 +25,9 @@
   --edge-border-color-light: rgba(0, 0, 0, 0.1);
   --edge-border-color-dark: rgba(255, 255, 255, 0.1);
   /* --- */
+  --layer-bg: #101010;
+  --titlebar-background: var(--layer-bg);
+  --sidebar-background: var(--layer-bg);
 }
 
 :root {
@@ -72,7 +75,11 @@ body.transparent-mode {
 }
 
 .titlebar {
-  background: var(--background);
+  background: var(--titlebar-background);
+}
+
+.sidebar {
+  background: var(--sidebar-background);
 }
 
 /* Titlebar transparency - applied via class set by blocking script */
@@ -81,7 +88,7 @@ body.transparent-mode {
 }
 
 /* Sidebar transparency - applied via class set by blocking script */
-.sidebar-transparent .sidebar {
+.transparent-mode.sidebar-transparent .sidebar {
   background: transparent !important;
 }
 

@@ -3,8 +3,9 @@ import clsx from "clsx";
 import React, { useRef, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 
-interface SidebarPageProps {
+interface SidebarPageButtonProps {
   page: Page;
   activeFilter: string;
   onFilterChange: (filter: string) => void;
@@ -17,7 +18,7 @@ interface SidebarPageProps {
   onStartRename?: (id: string, type: "page", currentName: string) => void;
 }
 
-export function SidebarPage({
+export function SidebarPageButton({
   page,
   activeFilter,
   onFilterChange,
@@ -28,7 +29,7 @@ export function SidebarPage({
   onRenameCommit,
   onRenameCancel,
   onStartRename,
-}: SidebarPageProps) {
+}: SidebarPageButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -68,14 +69,10 @@ export function SidebarPage({
       }}
       onContextMenu={(e) => onContextMenu(e, page.id, "page")}
       className={clsx(
-        "transition-colors duration-[250ms] hover:duration-0",
-        "rounded-lg text-sm flex w-full items-center",
-        "px-2 py-1",
-        "touch-none", // prevent scroll interference during drag
+        sidebarStyles.sidebarPageButton,
         isDragging && "opacity-50 z-50",
-        isActive
-          ? "text-black/90 dark:text-white/90 bg-black/10 dark:bg-white/5"
-          : "text-black/50 dark:text-white/50 hover:text-black/75 dark:hover:text-white/75 hover:bg-black/5 dark:hover:bg-white/5",
+        isActive &&
+          "text-black/90 dark:text-white/90 bg-black/10 dark:bg-white/5",
       )}
     >
       {isRenaming ? (

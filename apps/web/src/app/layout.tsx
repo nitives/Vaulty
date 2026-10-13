@@ -73,7 +73,7 @@ const settingsScript = `
     if (settings && settings.transparency) {
       document.body.classList.add('transparent-mode');
     }
-    if (settings && settings.sidebarTransparent) {
+    if (settings && settings.transparency && settings.sidebarTransparent) {
       document.body.classList.add('sidebar-transparent');
     }
   } catch (e) {}

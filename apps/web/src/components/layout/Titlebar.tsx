@@ -122,9 +122,6 @@ export function Titlebar({
       className={clsx(
         "titlebar",
         "flex select-none items-center justify-between",
-        "border-b",
-        "border-[var(--edge-border-color-light)] dark:border-[var(--edge-border-color-dark)]",
-        // "bg-white dark:bg-neutral-900",
         isMac ? "h-[36px]" : "h-9",
       )}
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
@@ -153,12 +150,7 @@ export function Titlebar({
         {/* Sidebar Toggle */}
         <TitlebarButton
           onClick={onToggleSidebar}
-          icon={
-            <SidebarIcon
-              size={16}
-              collapsed={sidebarCollapsed}
-            />
-          }
+          icon={<SidebarIcon size={16} collapsed={sidebarCollapsed} />}
           aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         />
         {/* Search Toggle Button */}
@@ -178,9 +170,7 @@ export function Titlebar({
       </div>
 
       {/* Window Controls (Windows/Linux only — macOS uses native traffic lights) */}
-      {!isMac && (
-        <TitlebarWindowControls isMaximized={isMaximized} />
-      )}
+      {!isMac && <TitlebarWindowControls isMaximized={isMaximized} />}
     </header>
   );
 }
@@ -229,11 +219,7 @@ const TitlebarDivider = () => {
   );
 };
 
-const TitlebarWindowControls = ({
-  isMaximized,
-}: {
-  isMaximized: boolean;
-}) => {
+const TitlebarWindowControls = ({ isMaximized }: { isMaximized: boolean }) => {
   const handleMinimize = () => {
     getElectronAPI()?.minimizeWindow();
   };

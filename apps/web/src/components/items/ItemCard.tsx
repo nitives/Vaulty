@@ -152,7 +152,10 @@ export function ItemCard({
   const { settings } = useSettings();
   const [isEditing, setIsEditing] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const handleMenuOpenChange = useCallback((isOpen: boolean) => {
     setIsMenuOpen(isOpen);
     setMenuPosition(null);
@@ -238,10 +241,14 @@ export function ItemCard({
 
   return (
     <article
-      className="group relative flex gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+      className="group relative flex gap-3 rounded-xl p-1.5 pt-3 transition-colors hover:bg-black/5 dark:hover:bg-white/5"
       onContextMenu={(event) => {
         // Keep native text-editing menus available while editing an item.
-        if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable]")) return;
+        if (
+          event.target instanceof Element &&
+          event.target.closest("input, textarea, [contenteditable]")
+        )
+          return;
         event.preventDefault();
         event.stopPropagation();
         setMenuPosition({ x: event.clientX, y: event.clientY });

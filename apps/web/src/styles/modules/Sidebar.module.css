@@ -11,10 +11,9 @@
     color, background-color, border-color, text-decoration-color, fill, stroke;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 250ms;
-}
-
-.button:hover {
-  transition-duration: 0ms;
+  &:hover {
+    transition-duration: 0ms;
+  }
 }
 
 .button:hover {
@@ -79,6 +78,99 @@
       }
     }
   }
+}
+
+/* ---------------- */
+
+.sidebarPageButton {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 250ms;
+  touch-action: none;
+  &:hover {
+    transition-duration: 0ms;
+  }
+}
+
+.sidebarPageButton:hover {
+  color: rgba(0, 0, 0, 0.9);
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sidebarPageButton:hover {
+    color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+/* ---------------- */
+
+.sidebarFolderButton {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 250ms;
+  touch-action: none;
+  &:hover {
+    transition-duration: 0ms;
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .sidebarFolderButton:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+/* ---------------- */
+
+.sidebarCornerShape {
+  --sidebarCornerShape-size: 24px;
+  --sidebarCornerShape-offset: 224px;
+  position: absolute;
+  top: 36px;
+  left: var(--sidebarCornerShape-offset);
+  width: var(--sidebarCornerShape-size);
+  height: var(--sidebarCornerShape-size);
+  z-index: 10;
+  background-color: transparent;
+}
+
+.sidebarCornerShape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--sidebar-background);
+  -webkit-mask: radial-gradient(
+    circle at bottom right,
+    transparent var(--sidebarCornerShape-size),
+    black calc(var(--sidebarCornerShape-size) + 0.5px)
+  );
+  mask: radial-gradient(
+    circle at bottom right,
+    transparent var(--sidebarCornerShape-size),
+    black calc(var(--sidebarCornerShape-size) + 0.5px)
+  );
 }
 
 /* ---------------- */

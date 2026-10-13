@@ -2,7 +2,7 @@ import { Folder, Page } from "@/lib/storage";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { sfFolder, sfPlus } from "@bradleyhodges/sfsymbols";
 import clsx from "clsx";
-import { SidebarPage } from "./SidebarPage";
+import { SidebarPageButton } from "./SidebarPageButton";
 import React, { useRef, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -11,6 +11,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
+import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 
 interface SidebarFolderProps {
   folder: Folder;
@@ -156,9 +157,7 @@ export function SidebarFolder({
           }}
           onContextMenu={(e) => onContextMenu(e, folder.id, "folder")}
           className={clsx(
-            "transition-colors rounded-lg text-sm duration-[250ms] hover:duration-0",
-            "flex flex-1 items-center gap-2.5 px-2 py-1",
-            "hover:bg-black/5 dark:hover:bg-white/5",
+            sidebarStyles.sidebarFolderButton,
             isSortable && "touch-none cursor-grab active:cursor-grabbing",
           )}
         >
@@ -235,6 +234,9 @@ export function SidebarFolder({
       {/* Nested pages with continuous tree line */}
       {isExpanded && (
         <div
+          style={{
+            borderLeftWidth: "var(--hairline)",
+          }}
           className={clsx(
             "ml-[18px]",
             "border-l-[2px]",
@@ -331,7 +333,7 @@ export function SidebarFolder({
               </p>
             ) : (
               pages.map((page) => (
-                <SidebarPage
+                <SidebarPageButton
                   key={page.id}
                   page={page}
                   activeFilter={activeFilter}
