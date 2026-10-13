@@ -156,6 +156,11 @@
   background-color: transparent;
 }
 
+:global(.titlebar-transparent) .sidebarCornerShape,
+:global(.transparent-mode.sidebar-transparent) .sidebarCornerShape {
+  display: none;
+}
+
 .sidebarCornerShape::before {
   content: "";
   position: absolute;

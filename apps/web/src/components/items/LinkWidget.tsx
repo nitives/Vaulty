@@ -61,9 +61,17 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
     document.documentElement.classList.contains("dark");
 
   const title = item.metadata?.title?.trim() || item.content;
-  const description =
+  const rawDescription =
     item.metadata?.description?.trim() || "No description available.";
   const href = safeExternalHref(item.content);
+  const hostname = href ? new URL(href).hostname : "";
+  const isTwitterLink = ["x.com", "twitter.com"].some(
+    (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+  );
+  const description = isTwitterLink
+    ? rawDescription.replace(/(\(@[A-Za-z0-9_]+\))\s+on\s+(?:X|Twitter)$/i, "$1")
+    : rawDescription;
+  const hideTitle = isTwitterLink && (title === rawDescription || title === description);
   const cardContent = (
     <>
       {showImage && (
@@ -143,7 +151,7 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
       )}
       <div className={clsx(linkWidgetStyles.content)}>
         <h3>{getLinkSiteName(href, item.metadata?.siteName)}</h3>
-        <h2>{title}</h2>
+        {!hideTitle && <h2>{title}</h2>}
         <p>{description}</p>
       </div>
     </a>

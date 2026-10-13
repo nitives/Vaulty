@@ -68,7 +68,7 @@ body {
 }
 
 /* Transparent / acrylic mode */
-body.transparent-mode {
+body {
   background: transparent !important;
   /* --- */
   --edge-border-color-light: rgba(0, 0, 0, 0.1);
