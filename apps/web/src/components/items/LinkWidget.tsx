@@ -85,7 +85,7 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
       )}
       <div
         style={{ backgroundColor: getBackgroundColor(isDark, extractedColor) }}
-        className="p-4 transition-colors duration-300"
+        className="p-2 transition-colors duration-300"
       >
         <h2
           style={{
@@ -110,7 +110,7 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
 
   if (!href) {
     return (
-      <div className="flex flex-col rounded-sm overflow-hidden max-w-lg">
+      <div className="flex flex-col rounded-[12px] overflow-hidden max-w-[250px]">
         {cardContent}
       </div>
     );
