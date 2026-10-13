@@ -110,7 +110,7 @@ function ImageTile({
       className={clsx(
         "relative block overflow-hidden bg-black/5 text-left dark:bg-white/5",
         "cursor-pointer transition-opacity hover:opacity-90",
-        imageCount === 1 ? "max-w-full rounded-sm" : "aspect-[4/3]",
+        imageCount === 1 ? "max-w-full rounded-[12px]" : "aspect-[4/3]",
       )}
       aria-label={`Open saved image ${index + 1}`}
     >
@@ -265,7 +265,10 @@ export function ItemCard({
           <span
             data-vaulty-hierarchy="secondary"
             id="item-time"
-            className="text-xs text-black/50 dark:text-white/50"
+            className={clsx(
+              "text-xs font-medium leading-2.5",
+              "text-black/25 dark:text-white/25",
+            )}
           >
             {formatTimeShort(item.createdAt)}
             {settings.showImageSize &&
@@ -276,7 +279,7 @@ export function ItemCard({
 
         {/* Text content */}
         {(showContent || isEditing) && (
-          <div className="mt-1">
+          <div className="mt-2">
             {isEditing ? (
               <div className="flex flex-col gap-2 mt-2 w-full">
                 <textarea
@@ -320,7 +323,7 @@ export function ItemCard({
         {isImage && imagePaths.length > 0 && (
           <div
             className={clsx(
-              "mt-2 overflow-hidden rounded-lg",
+              "mt-2 overflow-hidden rounded-[12px]",
               imagePaths.length === 1
                 ? "max-w-md"
                 : "grid max-w-2xl grid-cols-2 gap-1",
