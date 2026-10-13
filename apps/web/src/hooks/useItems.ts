@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { Item } from "@/components";
+import type { DeleteItemOptions } from "@/components/items/ItemCard";
 import { generateId } from "@/lib/utils";
 import { parseSearchQuery } from "@/lib/search";
 import { useSettings } from "@/lib/settings";
@@ -343,8 +344,8 @@ export function useItems() {
   }, [itemToDelete]);
 
   const handleDeleteItem = useCallback(
-    (id: string) => {
-      if (settings.confirmBeforeDelete ?? true) {
+    (id: string, options?: DeleteItemOptions) => {
+      if (!options?.skipConfirmation && (settings.confirmBeforeDelete ?? true)) {
         setItemToDelete(id);
       } else {
         // Inline execution of deletion bypassing modal

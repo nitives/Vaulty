@@ -1,10 +1,10 @@
 "use client";
-import { ItemCard, Item } from "./ItemCard";
+import { ItemCard, Item, type DeleteItemOptions } from "./ItemCard";
 
 interface ItemListProps {
   items: Item[];
   onTagClick?: (tag: string) => void;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string, options?: DeleteItemOptions) => void;
   onEdit?: (id: string, newContent: string) => void;
   onUpdateTags?: (id: string, newTags: string[]) => void;
   onMove?: (id: string) => void;

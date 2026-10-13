@@ -81,7 +81,11 @@ export function DropdownMenu({
     if (!isOpen) return;
     const dismiss = () => onOpenChange(false);
     const handleScroll = (event: Event) => {
-      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      if (
+        event.target instanceof Node &&
+        menuRef.current?.contains(event.target)
+      )
+        return;
       dismiss();
     };
     window.addEventListener("resize", dismiss);
@@ -105,14 +109,18 @@ export function DropdownMenu({
         dropdownMenuStyles.menu,
         !position && (align === "right" ? "right-0" : "left-0"),
       )}
-      style={position ? {
-        position: "fixed",
-        left: position.x,
-        top: position.y,
-        maxWidth: "100vw",
-        maxHeight: "100vh",
-        overflowY: "auto",
-      } : undefined}
+      style={
+        position
+          ? {
+              position: "fixed",
+              left: position.x,
+              top: position.y,
+              maxWidth: "100vw",
+              maxHeight: "100vh",
+              overflowY: "auto",
+            }
+          : undefined
+      }
     >
       {items.map((item, index) => (
         <button
@@ -141,7 +149,7 @@ export function DropdownMenu({
         id="item-dropdown-menu-trigger"
         ref={triggerRef}
         onClick={() => onOpenChange(!isOpen)}
-        className="rounded-sm size-6 flex items-center justify-center cursor-pointer text-black/50 transition-colors hover:bg-black/5 hover:text-black dark:hover:bg-white/5 dark:text-white/50 dark:hover:text-white"
+        className="rounded-[10px] size-7 flex items-center justify-center cursor-pointer text-black/50 transition-colors hover:bg-black/5 hover:text-black dark:hover:bg-white/5 dark:text-white/50 dark:hover:text-white"
         aria-label="More options"
         aria-expanded={isOpen}
         aria-haspopup="true"

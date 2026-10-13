@@ -1,6 +1,5 @@
 import { formatTimeShort } from "@/lib/utils";
 import {
-  sfCircleFill,
   sfEllipsis,
   sfTrash,
   sfPencil,
@@ -47,11 +46,15 @@ export interface Item {
   pageId?: string;
 }
 
+export interface DeleteItemOptions {
+  skipConfirmation?: boolean;
+}
+
 export interface ItemCardProps {
   item: Item;
   onTagClick?: (tag: string) => void;
   onUpdateTags?: (id: string, newTags: string[]) => void;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string, options?: DeleteItemOptions) => void;
   onEdit?: (id: string, newContent: string) => void;
   onMove?: (id: string) => void;
 }
@@ -151,6 +154,26 @@ export function ItemCard({
   onMove,
 }: ItemCardProps) {
   const { settings } = useSettings();
+  const [isHovered, setIsHovered] = useState(false);
+  const [isShiftHeld, setIsShiftHeld] = useState(false);
+  useEffect(() => {
+    if (!isHovered) return;
+    const updateShift = (event: KeyboardEvent) => setIsShiftHeld(event.shiftKey);
+    const clearShift = () => setIsShiftHeld(false);
+    const handleVisibility = () => {
+      if (document.hidden) clearShift();
+    };
+    window.addEventListener("keydown", updateShift, true);
+    window.addEventListener("keyup", updateShift, true);
+    window.addEventListener("blur", clearShift);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("keydown", updateShift, true);
+      window.removeEventListener("keyup", updateShift, true);
+      window.removeEventListener("blur", clearShift);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [isHovered]);
   const [isEditing, setIsEditing] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{
@@ -243,6 +266,14 @@ export function ItemCard({
   return (
     <article
       className="group relative flex gap-3 rounded-xl p-1.5 transition-colors"
+      onPointerEnter={(event) => {
+        setIsHovered(true);
+        setIsShiftHeld(event.shiftKey);
+      }}
+      onPointerLeave={() => {
+        setIsHovered(false);
+        setIsShiftHeld(false);
+      }}
       onContextMenu={(event) => {
         // Keep native text-editing menus available while editing an item.
         if (
@@ -428,7 +459,21 @@ export function ItemCard({
       </div>
 
       {/* More menu - appears on hover */}
-      <div className="absolute top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        {isHovered && isShiftHeld && onDelete && (
+          <button
+            type="button"
+            aria-label="Delete immediately"
+            title="Delete immediately (Shift)"
+            className="rounded-[10px] size-7 flex items-center justify-center cursor-pointer text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-400/10"
+            onClick={(event) => {
+              event.stopPropagation();
+              if (event.shiftKey) onDelete(item.id, { skipConfirmation: true });
+            }}
+          >
+            <SFIcon icon={sfTrash} size={12} />
+          </button>
+        )}
         <DropdownMenu
           trigger={<SFIcon icon={sfEllipsis} size={12} />}
           isOpen={isMenuOpen}
