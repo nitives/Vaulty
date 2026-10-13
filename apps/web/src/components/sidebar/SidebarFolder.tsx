@@ -156,15 +156,15 @@ export function SidebarFolder({
           }}
           onContextMenu={(e) => onContextMenu(e, folder.id, "folder")}
           className={clsx(
-            "transition-colors rounded-lg text-sm compact:text-sm duration-[250ms] hover:duration-0",
-            "flex flex-1 items-center gap-2.5 px-2 py-1 compact:gap-1 compact:px-1 compact:py-0.5",
+            "transition-colors rounded-lg text-sm duration-[250ms] hover:duration-0",
+            "flex flex-1 items-center gap-2.5 px-2 py-1",
             "hover:bg-black/5 dark:hover:bg-white/5",
             isSortable && "touch-none cursor-grab active:cursor-grabbing",
           )}
         >
           {/* Folder icon */}
           <span className="w-5 flex justify-center text-black/30 dark:text-white/30 shrink-0">
-            <SFIcon className="compact:size-3 size-3.5" icon={sfFolder} />
+            <SFIcon className="size-3.5" icon={sfFolder} />
           </span>
 
           {/* Folder name */}

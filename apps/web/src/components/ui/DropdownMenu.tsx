@@ -103,7 +103,7 @@ export function DropdownMenu({
               //     : "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700",
               // )}
               className={clsx(
-                "cursor-pointer rounded-lg flex w-full items-center gap-2 px-3 py-2 compact:px-2 compact:py-1 text-left text-sm transition-colors",
+                "cursor-pointer rounded-lg flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors",
                 item.variant === "danger"
                   ? "text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-400/10"
                   : "text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/5",

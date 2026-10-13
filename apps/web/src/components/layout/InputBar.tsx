@@ -6,7 +6,6 @@ import {
   useRef,
   useCallback,
   useEffect,
-  useSyncExternalStore,
   KeyboardEvent,
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -24,7 +23,6 @@ import {
 // @ts-expect-error - ignoring type errors for pre-built bundle
 import jsmediatags from "jsmediatags/dist/jsmediatags.min.js";
 import { AudioPreview } from "../items/AudioCard";
-import { useSettings } from "@/lib/settings";
 
 interface InputBarProps {
   onSubmit: (
@@ -130,7 +128,6 @@ function getSelectionAnchorPosition(
 }
 
 export function InputBar({ onSubmit }: InputBarProps) {
-  const { settings } = useSettings();
   const [content, setContent] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -140,11 +137,6 @@ export function InputBar({ onSubmit }: InputBarProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const tagInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
   const [selectionToolbar, setSelectionToolbar] =
     useState<SelectionToolbarState>({
       visible: false,
@@ -152,16 +144,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
       left: 0,
     });
 
-  // Determine if we should show compact layout
-  const isMultiLine = content.includes("\n") || content.length > 100;
   const hasMedia = mediaItems.length > 0;
-  const isCompact =
-    mounted &&
-    settings.compactMode &&
-    !isMultiLine &&
-    !hasMedia &&
-    !showTagInput &&
-    tags.length === 0;
 
   // Auto-resize textarea based on content
   useEffect(() => {
@@ -172,7 +155,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
     textarea.style.height = `${Math.min(Math.max(textarea.scrollHeight, 22), maxHeight)}px`;
     textarea.style.overflowY =
       textarea.scrollHeight > maxHeight ? "auto" : "hidden";
-  }, [content, isCompact]);
+  }, [content]);
 
   const handleMediaFile = useCallback((file: File) => {
     const itemId = crypto.randomUUID();
@@ -640,7 +623,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
       >
         {/* Media Previews — horizontal scrollable strip */}
         <AnimatePresence>
-          {hasMedia && !isCompact && (
+          {hasMedia && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}

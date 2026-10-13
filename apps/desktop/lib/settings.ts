@@ -15,7 +15,6 @@ export interface AppSettings {
   theme?: "system" | "light" | "dark";
   iconTheme?: AppIconTheme;
   accentColor?: string;
-  compactMode?: boolean;
   startCollapsed?: boolean;
   confirmBeforeDelete?: boolean;
   inputBarPosition?: "top" | "bottom";

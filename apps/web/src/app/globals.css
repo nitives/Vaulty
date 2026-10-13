@@ -6,7 +6,6 @@
 /* ------------------------------ */
 
 @custom-variant transparent (&:is(.transparent-mode *));
-@custom-variant compact (&:is(.compact-mode *));
 @custom-variant sidebar-transparent (&:is(.sidebar-transparent *));
 @custom-variant pointer-cursors (&:is(.pointer-cursors *));
 

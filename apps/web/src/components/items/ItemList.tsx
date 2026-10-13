@@ -1,6 +1,5 @@
 "use client";
 import { ItemCard, Item } from "./ItemCard";
-import clsx from "clsx";
 
 interface ItemListProps {
   items: Item[];
@@ -17,7 +16,6 @@ interface ItemListProps {
       }
     | string;
   isLoading?: boolean;
-  compact?: boolean;
 }
 
 export function ItemList({
@@ -29,7 +27,6 @@ export function ItemList({
   onMove,
   emptyMessage,
   isLoading = false,
-  compact = false,
 }: ItemListProps) {
   if (isLoading) {
     return (
@@ -70,7 +67,7 @@ export function ItemList({
   }
 
   return (
-    <div className={clsx("flex flex-col gap-1 scroll-feed", compact && "gap-0.5")}>
+    <div className="flex flex-col gap-1 scroll-feed">
       {items.map((item) => (
         <ItemCard
           key={item.id}

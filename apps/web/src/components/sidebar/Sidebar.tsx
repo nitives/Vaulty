@@ -486,7 +486,7 @@ export function Sidebar({
                 id="sidebar-button"
                 onClick={() => onFilterChange(filter.id)}
                 className={clsx(
-                  "flex w-full items-center gap-2 rounded-lg px-2 py-1 compact:text-xs text-sm transition-colors duration-[250ms] hover:duration-0",
+                  "flex w-full items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors duration-[250ms] hover:duration-0",
                   activeFilter === filter.id
                     ? `text-black/90 dark:text-white/90
                        bg-black/10 dark:bg-white/5`
@@ -541,7 +541,7 @@ export function Sidebar({
               id="sidebar-folder-header-subtitle"
               className={clsx(
                 "select-none",
-                "compact:text-[10px] text-xs font-semibold uppercase ",
+                "text-xs font-semibold uppercase ",
                 "text-black/35 dark:text-white/25",
               )}
             >

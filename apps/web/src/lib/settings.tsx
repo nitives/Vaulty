@@ -44,7 +44,6 @@ export interface AppSettings {
   theme?: "system" | "light" | "dark";
   iconTheme?: AppIconTheme;
   accentColor?: AccentColor;
-  compactMode?: boolean;
   startCollapsed?: boolean;
   confirmBeforeDelete?: boolean;
   inputBarPosition?: "top" | "bottom";
@@ -80,7 +79,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: "system",
   iconTheme: "default",
   accentColor: "blue",
-  compactMode: false,
   startCollapsed: false,
   confirmBeforeDelete: true,
   inputBarPosition: "bottom",

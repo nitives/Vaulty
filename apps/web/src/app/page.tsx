@@ -413,7 +413,7 @@ export default function Home() {
                 "z-10 transition-all duration-300",
                 settings.inputBarPosition === "top"
                   ? "shrink-0 px-4 py-4"
-                  : "pointer-events-none absolute bottom-0 left-0 right-0 px-4 py-4 pt-8 compact:pt-4",
+                  : "pointer-events-none absolute bottom-0 left-0 right-0 px-4 py-4 pt-8",
                 activeFilter === "feeds" &&
                   persistInputBarStateOnSwitch &&
                   "h-0 overflow-hidden !p-0 opacity-0 pointer-events-none",
@@ -502,7 +502,6 @@ export default function Home() {
                   onDelete={handleDeleteItem}
                   onEdit={handleEditItem}
                   onMove={setItemToMove}
-                  compact={settings.compactMode}
                   isLoading={isLoading}
                   emptyMessage={
                     searchQuery

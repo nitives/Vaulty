@@ -14,18 +14,6 @@ export function useThemeClasses(settings: AppSettings) {
     };
   }, [settings.transparency]);
 
-  // Toggle body class for compact mode
-  useEffect(() => {
-    if (settings.compactMode) {
-      document.body.classList.add("compact-mode");
-    } else {
-      document.body.classList.remove("compact-mode");
-    }
-    return () => {
-      document.body.classList.remove("compact-mode");
-    };
-  }, [settings.compactMode]);
-
   // Toggle body class for sidebar transparent mode
   useEffect(() => {
     if (settings.sidebarTransparent) {

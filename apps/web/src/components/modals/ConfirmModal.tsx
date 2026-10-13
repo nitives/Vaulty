@@ -58,11 +58,11 @@ export function ConfirmModal({
           >
             <h3
               id="confirm-modal-title"
-              className="text-lg compact:text-base font-semibold tracking-tight text-neutral-900 dark:text-white mb-0"
+              className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white mb-0"
             >
               {title}
             </h3>
-            <p className="text-sm compact:text-xs text-neutral-600 dark:text-white/50 mb-4">
+            <p className="text-sm text-neutral-600 dark:text-white/50 mb-4">
               {message}
             </p>
 
@@ -71,9 +71,7 @@ export function ConfirmModal({
                 onClick={onCancel}
                 className={clsx(
                   "text-sm",
-                  "compact:text-xs",
                   "px-3 py-2",
-                  "compact:px-3 compact:py-1.5",
                   "rounded-lg",
                   "h-fit",
                   "transition-colors",
@@ -89,9 +87,7 @@ export function ConfirmModal({
                 onClick={onConfirm}
                 className={clsx(
                   "text-sm",
-                  "compact:text-xs",
                   "px-3 py-2",
-                  "compact:px-3 compact:py-1.5",
                   "rounded-lg",
                   "h-fit",
                   "transition-colors",

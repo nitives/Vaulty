@@ -281,16 +281,6 @@ function AppearanceSection() {
             onChange={(v) => update({ showSidebarIcons: v })}
           />
         </SettingsRow>
-        <SettingsRow
-          label="Compact mode"
-          description="Reduce spacing in the UI"
-          toggleOnRowClick
-        >
-          <Toggle
-            checked={settings.compactMode ?? false}
-            onChange={(v) => update({ compactMode: v })}
-          />
-        </SettingsRow>
       </SettingsSection>
 
       <SettingsSection title="Customization">
@@ -2204,7 +2194,6 @@ export function SettingsScreen({ isOpen, onClose }: SettingsScreenProps) {
   const screenRef = useRef<HTMLDivElement>(null);
   const { settings } = useSettings();
   const reduceMotion = settings.reduceMotion ?? false;
-  const isCompact = settings.compactMode ?? false;
   const platform = getElectronAPI()?.getPlatform?.() ?? "";
   const isMac = platform === "darwin";
   // const isWindows = platform === "win32";
@@ -2329,7 +2318,7 @@ export function SettingsScreen({ isOpen, onClose }: SettingsScreenProps) {
             <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-2 pb-6">
               {filteredGroups.map((group) => (
                 <div key={group.label}>
-                  <p className="mb-2 px-2 compact:text-xs text-sm font-medium text-neutral-400 dark:text-neutral-500">
+                  <p className="mb-2 px-2 text-sm font-medium text-neutral-400 dark:text-neutral-500">
                     {group.label}
                   </p>
                   <div className="space-y-1">
@@ -2341,7 +2330,7 @@ export function SettingsScreen({ isOpen, onClose }: SettingsScreenProps) {
                           type="button"
                           onClick={() => setActiveSection(section.id)}
                           className={clsx(
-                            "flex w-full select-none items-center gap-2.5 rounded-xl compact:rounded-lg px-2.5 py-1.5 compact:px-2 compact:py-1 text-left text-sm compact:text-xs font-medium transition-colors",
+                            "flex w-full select-none items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-sm font-medium transition-colors",
                             isActive
                               ? "bg-neutral-200 text-neutral-950 dark:bg-white/10 dark:text-white"
                               : "text-neutral-700 hover:bg-neutral-200/60 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white",
@@ -2349,7 +2338,7 @@ export function SettingsScreen({ isOpen, onClose }: SettingsScreenProps) {
                         >
                           <SFIcon
                             icon={section.icon}
-                            size={isCompact ? 14 : 16}
+                            size={16}
                             className={clsx(
                               "shrink-0",
                               isActive

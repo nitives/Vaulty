@@ -70,12 +70,6 @@ export function Titlebar({
     getIsMacServerSnapshot,
   );
   const [isMaximized, setIsMaximized] = useState(false);
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
-  const isCompact = mounted && settings.compactMode;
 
   // Keep the HTML class in sync with settings changes
   // The blocking script sets the initial class, this keeps it updated
@@ -153,7 +147,7 @@ export function Titlebar({
         {/* Settings Button */}
         <TitlebarButton
           onClick={onOpenSettings}
-          icon={<SFIcon icon={sfEllipsis} size={isCompact ? 14 : 16} />}
+          icon={<SFIcon icon={sfEllipsis} size={16} />}
           ariaLabel="Open settings"
         />
         {/* Sidebar Toggle */}
@@ -161,7 +155,7 @@ export function Titlebar({
           onClick={onToggleSidebar}
           icon={
             <SidebarIcon
-              size={isCompact ? 14 : 16}
+              size={16}
               collapsed={sidebarCollapsed}
             />
           }
@@ -170,7 +164,7 @@ export function Titlebar({
         {/* Search Toggle Button */}
         <TitlebarButton
           onClick={onToggleSearch}
-          icon={<SFIcon icon={sfMagnifyingglass} size={isCompact ? 14 : 16} />}
+          icon={<SFIcon icon={sfMagnifyingglass} size={16} />}
           aria-label="Toggle search"
         />
 
@@ -185,10 +179,7 @@ export function Titlebar({
 
       {/* Window Controls (Windows/Linux only — macOS uses native traffic lights) */}
       {!isMac && (
-        <TitlebarWindowControls
-          isCompact={isCompact}
-          isMaximized={isMaximized}
-        />
+        <TitlebarWindowControls isMaximized={isMaximized} />
       )}
     </header>
   );
@@ -239,10 +230,8 @@ const TitlebarDivider = () => {
 };
 
 const TitlebarWindowControls = ({
-  isCompact,
   isMaximized,
 }: {
-  isCompact: boolean | undefined;
   isMaximized: boolean;
 }) => {
   const handleMinimize = () => {
@@ -269,7 +258,7 @@ const TitlebarWindowControls = ({
         className={`${windowControlBase} ${windowControlHover}`}
         aria-label="Minimize"
       >
-        <SFIcon icon={sfMinus} size={isCompact ? 12 : 14} weight={0.5} />
+        <SFIcon icon={sfMinus} size={14} weight={0.5} />
       </button>
 
       {/* Maximize/Restore */}

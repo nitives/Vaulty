@@ -178,7 +178,7 @@ export function AudioCard({ item, audioUrl }: AudioCardProps) {
 
   return (
     <div
-      className="mt-3 vibrant-border rounded-sm compact:rounded-md flex w-full max-w-sm flex-col overflow-hidden transition-colors duration-500 ease-in-out"
+      className="mt-3 vibrant-border rounded-sm flex w-full max-w-sm flex-col overflow-hidden transition-colors duration-500 ease-in-out"
       style={{
         backgroundColor: bgColor,
       }}
@@ -189,7 +189,7 @@ export function AudioCard({ item, audioUrl }: AudioCardProps) {
       <div className="flex flex-col gap-[9px]">
         <div className="flex flex-row items-center">
           {/* Cover Art */}
-          <div className="relative select-none size-[114px] compact:size-[93px] shrink-0 overflow-hidden shadow-md">
+          <div className="relative select-none size-[114px] shrink-0 overflow-hidden shadow-md">
             {coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -211,13 +211,13 @@ export function AudioCard({ item, audioUrl }: AudioCardProps) {
 
           {/* Info & Controls */}
           <div
-            className="flex flex-col compact:p-[8px] p-[10px] pl-[12px] pr-[16px] compact:pl-[10px] compact:pr-[18px] justify-between compact:justify-center compact:gap-2 flex-1 min-w-0 "
+            className="flex flex-col p-[10px] pl-[12px] pr-[16px] justify-between flex-1 min-w-0 "
             style={{ mixBlendMode: isDark ? "plus-lighter" : "color-burn" }}
           >
-            <div className="flex flex-col mb-1 compact:mb-0">
+            <div className="flex flex-col mb-1">
               <div
                 className={clsx(
-                  "truncate font-bold text-xl compact:text-lg leading-[1.2]",
+                  "truncate font-bold text-xl leading-[1.2]",
                   isDark ? "text-neutral-200" : "text-neutral-800",
                 )}
               >
@@ -225,7 +225,7 @@ export function AudioCard({ item, audioUrl }: AudioCardProps) {
               </div>
               <div
                 className={clsx(
-                  "truncate font-medium mt-0.5 text-xs compact:text-[10px]",
+                  "truncate font-medium mt-0.5 text-xs",
                   isDark ? "text-neutral-400" : "text-neutral-700",
                 )}
               >
@@ -234,7 +234,7 @@ export function AudioCard({ item, audioUrl }: AudioCardProps) {
               {albumYearText && (
                 <div
                   className={clsx(
-                    "truncate text-xs compact:hidden",
+                    "truncate text-xs",
                     isDark ? "text-neutral-500" : "text-neutral-700",
                   )}
                 >

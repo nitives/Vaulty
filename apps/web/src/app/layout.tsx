@@ -73,9 +73,6 @@ const settingsScript = `
     if (settings && settings.transparency) {
       document.body.classList.add('transparent-mode');
     }
-    if (settings && settings.compactMode) {
-      document.body.classList.add('compact-mode');
-    }
     if (settings && settings.sidebarTransparent) {
       document.body.classList.add('sidebar-transparent');
     }
