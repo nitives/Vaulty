@@ -65,6 +65,7 @@ interface VaultFileResult {
 }
 
 interface VaultFileApi {
+  getStoragePath?: () => Promise<string>;
   vaultFileExists?: (relativePath: string) => Promise<VaultFileResult>;
   readVaultFile?: (relativePath: string) => Promise<VaultFileResult>;
   writeVaultFile?: (
@@ -74,6 +75,116 @@ interface VaultFileApi {
 }
 
 const SYNCABLE_ASSET_PREFIXES = ["images/", "audios/", "metadata/"];
+const ASSET_MANIFEST_PREFIX = "vaulty-sync-assets-v1:";
+interface AssetFingerprint {
+  stat: string | null;
+  digest: string | null;
+}
+const assetManifests = new Map<string, Record<string, AssetFingerprint>>();
+const assetOperations = new Map<string, Promise<void>>();
+
+async function assetManifestKey(
+  session: AuthSession,
+  api: VaultFileApi,
+): Promise<string> {
+  const vaultPath = api.getStoragePath ? await api.getStoragePath() : "";
+  return `${ASSET_MANIFEST_PREFIX}${JSON.stringify([
+    supabaseConfig.url,
+    session.user.id,
+    vaultPath,
+  ])}`;
+}
+
+function readAssetManifest(key: string): Record<string, AssetFingerprint> {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(key);
+      const parsed: unknown = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const manifest = Object.fromEntries(
+          Object.entries(parsed).filter(
+            ([, value]) =>
+              value &&
+              typeof value === "object" &&
+              (value.stat === null || typeof value.stat === "string") &&
+              (value.digest === null || typeof value.digest === "string"),
+          ),
+        ) as Record<string, AssetFingerprint>;
+        assetManifests.set(key, manifest);
+        return manifest;
+      }
+    } catch {
+      // A blocked or full localStorage must not stop file synchronization.
+    }
+  }
+  return assetManifests.get(key) ?? {};
+}
+
+function rememberSyncedAsset(
+  manifestKey: string,
+  relativePath: string,
+  fingerprint: AssetFingerprint,
+): void {
+  if (!fingerprint.stat && !fingerprint.digest) return;
+  const manifest = {
+    ...readAssetManifest(manifestKey),
+    [relativePath]: fingerprint,
+  };
+  assetManifests.set(manifestKey, manifest);
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(manifestKey, JSON.stringify(manifest));
+  } catch {
+    // Keep the in-memory manifest so this session can still avoid repeat uploads.
+  }
+}
+
+function assetStatFingerprint(file: VaultFileResult): string | null {
+  if (
+    typeof file.size !== "number" ||
+    !Number.isFinite(file.size) ||
+    file.size < 0 ||
+    !file.updatedAt ||
+    !Number.isFinite(Date.parse(file.updatedAt))
+  ) {
+    return null;
+  }
+  return `stat:${file.size}:${file.updatedAt}`;
+}
+
+async function assetFingerprint(file: VaultFileResult): Promise<AssetFingerprint> {
+  const stat = assetStatFingerprint(file);
+  if (!file.data || !globalThis.crypto?.subtle) return { stat, digest: null };
+  // Ignore the MIME header: Storage and the local bridge can infer different types
+  // for identical file contents. Metadata refreshes may also rewrite the same bytes.
+  const contents = file.data.slice(file.data.indexOf(",") + 1);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(contents),
+  );
+  return {
+    stat,
+    digest: Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join(""),
+  };
+}
+
+async function withAssetOperation(
+  manifestKey: string,
+  relativePath: string,
+  operation: () => Promise<void>,
+): Promise<void> {
+  const key = JSON.stringify([manifestKey, relativePath]);
+  const previous = assetOperations.get(key) ?? Promise.resolve();
+  const task = previous.catch(() => undefined).then(operation);
+  assetOperations.set(key, task);
+  try {
+    await task;
+  } finally {
+    if (assetOperations.get(key) === task) assetOperations.delete(key);
+  }
+}
 
 function describeSyncError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
@@ -179,12 +290,38 @@ async function uploadVaultAsset(
   session: AuthSession,
   api: VaultFileApi,
   relativePath: string,
+  manifestKey: string,
+  localFile?: VaultFileResult,
 ): Promise<void> {
   if (!api.readVaultFile) return;
+
+  // The stat check avoids reading and encoding unchanged files during reconciliation.
+  if (api.vaultFileExists) {
+    const local = localFile ?? await api.vaultFileExists(relativePath);
+    if (!local.success) {
+      throw new Error(local.error ?? `Could not check ${relativePath}.`);
+    }
+    const fingerprint = local.exists ? assetStatFingerprint(local) : null;
+    if (
+      fingerprint &&
+      readAssetManifest(manifestKey)[relativePath]?.stat === fingerprint
+    ) {
+      return;
+    }
+  }
 
   const file = await api.readVaultFile(relativePath);
   if (!file.success || !file.data) {
     throw new Error(file.error ?? `Could not read ${relativePath}.`);
+  }
+
+  const fingerprint = await assetFingerprint(file);
+  if (
+    fingerprint.digest &&
+    readAssetManifest(manifestKey)[relativePath]?.digest === fingerprint.digest
+  ) {
+    rememberSyncedAsset(manifestKey, relativePath, fingerprint);
+    return;
   }
 
   const client = await createAuthedSupabaseBrowserClient(session);
@@ -199,12 +336,14 @@ async function uploadVaultAsset(
   if (error) {
     throw new Error(error.message);
   }
+  rememberSyncedAsset(manifestKey, relativePath, fingerprint);
 }
 
 async function downloadVaultAsset(
   session: AuthSession,
   api: VaultFileApi,
   relativePath: string,
+  manifestKey: string,
 ): Promise<void> {
   if (!api.writeVaultFile) return;
 
@@ -222,6 +361,19 @@ async function downloadVaultAsset(
   if (!result.success) {
     throw new Error(result.error ?? `Could not write ${relativePath}.`);
   }
+  // A downloaded file already exists in Storage; do not upload it on the next sync.
+  const local = api.readVaultFile ? await api.readVaultFile(relativePath) : null;
+  if (
+    local?.success &&
+    local.data?.slice(local.data.indexOf(",") + 1) ===
+      dataUrl.slice(dataUrl.indexOf(",") + 1)
+  ) {
+    rememberSyncedAsset(
+      manifestKey,
+      relativePath,
+      await assetFingerprint(local),
+    );
+  }
 }
 
 export async function pushAssetsForItems(
@@ -231,10 +383,13 @@ export async function pushAssetsForItems(
   const api = getElectronAPI() as VaultFileApi | null;
   if (!session || !api?.readVaultFile) return [];
 
+  const manifestKey = await assetManifestKey(session, api);
   const errors: string[] = [];
   for (const relativePath of getAssetPaths(records)) {
     try {
-      await uploadVaultAsset(session, api, relativePath);
+      await withAssetOperation(manifestKey, relativePath, () =>
+        uploadVaultAsset(session, api, relativePath, manifestKey),
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       errors.push(`${relativePath}: ${message}`);
@@ -251,15 +406,21 @@ export async function syncAssetsForItems(
   const api = getElectronAPI() as VaultFileApi | null;
   if (!session || !api?.vaultFileExists) return [];
 
+  const manifestKey = await assetManifestKey(session, api);
   const errors: string[] = [];
   for (const relativePath of getAssetPaths(records)) {
     try {
-      const local = await api.vaultFileExists(relativePath);
-      if (local.success && local.exists) {
-        await uploadVaultAsset(session, api, relativePath);
-      } else {
-        await downloadVaultAsset(session, api, relativePath);
-      }
+      await withAssetOperation(manifestKey, relativePath, async () => {
+        const local = await api.vaultFileExists!(relativePath);
+        if (!local.success) {
+          throw new Error(local.error ?? `Could not check ${relativePath}.`);
+        }
+        if (local.exists) {
+          await uploadVaultAsset(session, api, relativePath, manifestKey, local);
+        } else {
+          await downloadVaultAsset(session, api, relativePath, manifestKey);
+        }
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       errors.push(`${relativePath}: ${message}`);
@@ -347,25 +508,44 @@ function vaultRowsForDeletions(
 async function safeUpsertFallback(
   session: AuthSession,
   rows: Array<Record<string, unknown>>,
+  remoteRows?: VaultRecordRow[],
 ): Promise<number> {
-  const insertSearch = new URLSearchParams({
-    on_conflict: "user_id,collection,record_id",
-  });
-  const insertResponse = await fetch(vaultRecordsUrl(insertSearch), {
-    method: "POST",
-    headers: {
-      ...getSupabaseHeaders(session.accessToken),
-      Prefer: "resolution=ignore-duplicates,return=representation",
-    },
-    body: JSON.stringify(rows),
-  });
+  // The legacy API cannot perform a timestamp-conditional bulk upsert. Read
+  // once and only patch newer rows, while retaining the server-side condition
+  // to protect against another device editing between the read and write.
+  const existing = remoteRows ?? await pullVaultRows(session);
+  const candidates = newerVaultRows(rows, existing);
+  if (candidates.length === 0) return 0;
+  const existingKeys = new Set(existing.map(vaultRowKey));
+  const newRows = candidates.filter((row) => !existingKeys.has(vaultRowKey(row)));
+  let affected = 0;
 
-  if (!insertResponse.ok) {
-    throw new Error(await readSupabaseError(insertResponse));
+  if (newRows.length > 0) {
+    const insertSearch = new URLSearchParams({
+      on_conflict: "user_id,collection,record_id",
+    });
+    const insertResponse = await fetch(vaultRecordsUrl(insertSearch), {
+      method: "POST",
+      headers: {
+        ...getSupabaseHeaders(session.accessToken),
+        Prefer: "resolution=ignore-duplicates,return=representation",
+      },
+      body: JSON.stringify(newRows),
+    });
+
+    if (!insertResponse.ok) {
+      throw new Error(await readSupabaseError(insertResponse));
+    }
+
+    const inserted = (await insertResponse.json()) as VaultRecordRow[];
+    affected = inserted.length;
+    // Newly inserted rows need no PATCH. Conflicting inserts still need the
+    // guarded PATCH below because another device may have inserted first.
+    const insertedKeys = new Set(inserted.map(vaultRowKey));
+    rows = candidates.filter((row) => !insertedKeys.has(vaultRowKey(row)));
+  } else {
+    rows = candidates;
   }
-
-  const inserted = (await insertResponse.json()) as unknown[];
-  let affected = inserted.length;
 
   for (const row of rows) {
     const collection = String(row.collection ?? "");
@@ -401,11 +581,35 @@ async function safeUpsertFallback(
   return affected;
 }
 
+function vaultRowKey(row: { collection?: unknown; record_id?: unknown }): string {
+  return JSON.stringify([row.collection, row.record_id]);
+}
+
+function newerVaultRows(
+  rows: Array<Record<string, unknown>>,
+  remoteRows: VaultRecordRow[],
+): Array<Record<string, unknown>> {
+  const remote = new Map(remoteRows.map((row) => [vaultRowKey(row), row]));
+  return rows.filter((row) => {
+    const existing = remote.get(vaultRowKey(row));
+    return !existing || timestampMs(String(row.updated_at)) > timestampMs(existing.updated_at);
+  });
+}
+
+// Retry occasionally so installing the RPC takes effect without restarting.
+let missingRpcUntil = 0;
+const MISSING_RPC_RETRY_MS = 5 * 60 * 1000;
+
 async function upsertVaultRows(
   session: AuthSession,
   rows: Array<Record<string, unknown>>,
+  remoteRows?: VaultRecordRow[],
 ): Promise<number> {
+  if (remoteRows) rows = newerVaultRows(rows, remoteRows);
   if (rows.length === 0) return 0;
+  if (Date.now() < missingRpcUntil) {
+    return safeUpsertFallback(session, rows, remoteRows);
+  }
 
   const response = await fetch(vaultRecordsRpcUrl("upsert_vault_records"), {
     method: "POST",
@@ -420,6 +624,7 @@ async function upsertVaultRows(
   });
 
   if (response.ok) {
+    missingRpcUntil = 0;
     const affected = (await response.json()) as unknown;
     return typeof affected === "number" && Number.isFinite(affected)
       ? affected
@@ -434,7 +639,8 @@ async function upsertVaultRows(
       (lower.includes("schema cache") || lower.includes("could not find"));
 
   if (isMissingRpc) {
-    return safeUpsertFallback(session, rows);
+    missingRpcUntil = Date.now() + MISSING_RPC_RETRY_MS;
+    return safeUpsertFallback(session, rows, remoteRows);
   }
 
   throw new Error(message);
@@ -502,20 +708,29 @@ export async function pushDeletedRecords(
 }
 
 async function pullVaultRows(session: AuthSession): Promise<VaultRecordRow[]> {
-  const search = new URLSearchParams({
-    select: "collection,record_id,payload,updated_at,deleted_at",
-    order: "updated_at.asc",
-  });
-  const response = await fetch(vaultRecordsUrl(search), {
-    method: "GET",
-    headers: getSupabaseHeaders(session.accessToken),
-  });
+  const pageSize = 1000;
+  const rows: VaultRecordRow[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const search = new URLSearchParams({
+      select: "collection,record_id,payload,updated_at,deleted_at",
+      user_id: `eq.${session.user.id}`,
+      order: "updated_at.asc,collection.asc,record_id.asc",
+      limit: String(pageSize),
+      offset: String(offset),
+    });
+    const response = await fetch(vaultRecordsUrl(search), {
+      method: "GET",
+      headers: getSupabaseHeaders(session.accessToken),
+    });
 
-  if (!response.ok) {
-    throw new Error(await readSupabaseError(response));
+    if (!response.ok) {
+      throw new Error(await readSupabaseError(response));
+    }
+
+    const page = (await response.json()) as VaultRecordRow[];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
   }
-
-  return (await response.json()) as VaultRecordRow[];
 }
 
 export async function pullVaultRecords(): Promise<VaultRecordRow[]> {
@@ -660,19 +875,26 @@ export async function syncVaultSnapshot(
       };
     }
 
+    const remoteRows = await pullVaultRows(session);
     const pendingDeletions = getPendingDeletions(session.user.id);
     const deletedRows = vaultRowsForDeletions(session, pendingDeletions);
-    const pushedDeletions = await upsertVaultRows(session, deletedRows);
+    const pushedDeletions = await upsertVaultRows(session, deletedRows, remoteRows);
     clearPendingDeletions(session.user.id, pendingDeletions);
 
-    const remoteRows = await pullVaultRows(session);
-    const items = mergeCollectionRecords("items", snapshot.items, remoteRows);
-    const folders = mergeCollectionRecords("folders", snapshot.folders, remoteRows);
-    const pages = mergeCollectionRecords("pages", snapshot.pages, remoteRows);
+    // Apply our pending tombstones to this snapshot too, so a deleted local
+    // record cannot be reintroduced by the earlier remote read.
+    const effectiveRows = new Map(remoteRows.map((row) => [vaultRowKey(row), row]));
+    for (const row of newerVaultRows(deletedRows, remoteRows)) {
+      effectiveRows.set(vaultRowKey(row), row as unknown as VaultRecordRow);
+    }
+    const mergeRows = [...effectiveRows.values()];
+    const items = mergeCollectionRecords("items", snapshot.items, mergeRows);
+    const folders = mergeCollectionRecords("folders", snapshot.folders, mergeRows);
+    const pages = mergeCollectionRecords("pages", snapshot.pages, mergeRows);
     const settings = mergeCollectionRecords(
       "settings",
       snapshot.settings ?? [],
-      remoteRows,
+      mergeRows,
     );
     const mergedSnapshot: SyncSnapshot = {
       items: sortItems(items.records),
@@ -691,7 +913,7 @@ export async function syncVaultSnapshot(
         mergedSnapshot.settings ?? [],
       ),
     ];
-    const pushedRecords = await upsertVaultRows(session, activeRows);
+    const pushedRecords = await upsertVaultRows(session, activeRows, mergeRows);
 
     return {
       success: true,

@@ -117,18 +117,18 @@ export function useItems() {
 
   // Load items from storage on mount
   useEffect(() => {
-    async function load() {
+    async function load(refreshMetadata = false) {
       try {
         const storedItems = await loadStoredItems();
         setItems(storedItems);
-        void refreshLinkMetadata(storedItems);
+        if (refreshMetadata) void refreshLinkMetadata(storedItems);
       } catch (err) {
         console.error("Failed to load items:", err);
       } finally {
         setIsLoading(false);
       }
     }
-    load();
+    void load(true);
 
     const handleSyncComplete = () => {
       void load();

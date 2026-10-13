@@ -1122,7 +1122,7 @@ function SyncSection() {
     () => getBoundSyncAccountId(),
   );
 
-  const refreshBillingEntitlements = useCallback(async () => {
+  const refreshBillingEntitlements = useCallback(async (forceRefresh = false) => {
     if (!session) {
       const emptyEntitlements = { sync: null, supporter: null };
       entitlementsRef.current = emptyEntitlements;
@@ -1134,7 +1134,7 @@ function SyncSection() {
 
     setIsBillingLoading(true);
     try {
-      const nextEntitlements = await getBillingEntitlements();
+      const nextEntitlements = await getBillingEntitlements({ forceRefresh });
       const changed =
         JSON.stringify(entitlementsRef.current) !==
         JSON.stringify(nextEntitlements);
@@ -1157,6 +1157,9 @@ function SyncSection() {
   }, [refreshBillingEntitlements]);
 
   useEffect(() => {
+    const handleFocus = () => {
+      void refreshBillingEntitlements();
+    };
     const refreshBoundAccount = () => {
       setBoundSyncAccountId(getBoundSyncAccountId());
     };
@@ -1165,14 +1168,14 @@ function SyncSection() {
       refreshBoundAccount,
     );
     window.addEventListener("storage", refreshBoundAccount);
-    window.addEventListener("focus", refreshBillingEntitlements);
+    window.addEventListener("focus", handleFocus);
     return () => {
       window.removeEventListener(
         VAULTY_SYNC_ACCOUNT_CHANGED_EVENT,
         refreshBoundAccount,
       );
       window.removeEventListener("storage", refreshBoundAccount);
-      window.removeEventListener("focus", refreshBillingEntitlements);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [refreshBillingEntitlements]);
 
@@ -1701,7 +1704,7 @@ function SyncSection() {
               variant="base"
               className={billingControlClassName}
               onClick={() => {
-                void refreshBillingEntitlements();
+                void refreshBillingEntitlements(true);
               }}
               disabled={!session || isBillingBusy || isBillingLoading}
             >

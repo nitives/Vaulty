@@ -167,6 +167,7 @@ end;
 $$;
 
 revoke all on function public.upsert_vault_records(jsonb) from public;
+revoke all on function public.upsert_vault_records(jsonb) from anon;
 grant execute on function public.upsert_vault_records(jsonb) to authenticated;
 grant execute on function public.upsert_vault_records(jsonb) to service_role;
 

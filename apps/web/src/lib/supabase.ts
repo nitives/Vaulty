@@ -19,12 +19,24 @@ export const supabaseConfig: SupabaseConfig = {
 
 export const VAULT_ASSETS_BUCKET = "vault-assets";
 
-export function createSupabaseBrowserClient(): SupabaseClient {
+// Keep a small cache for overlapping work during a token refresh. Each client's
+// token stays immutable, so an older operation cannot switch to another account.
+const authenticatedClients = new Map<string, SupabaseClient>();
+const MAX_AUTHENTICATED_CLIENTS = 4;
+
+export function createSupabaseBrowserClient(accessToken?: string): SupabaseClient {
   if (!supabaseConfig.isConfigured) {
     throw new Error("Supabase is not configured.");
   }
 
   return createClient(supabaseConfig.url, supabaseConfig.publishableKey, {
+    // Vaulty's AuthProvider already owns sign-in and token refresh. Passing
+    // its token directly avoids setSession's GET /auth/v1/user for every asset.
+    accessToken: accessToken ? async () => accessToken : undefined,
+    realtime: {
+      // Dispose the socket immediately when live sync removes its last channel.
+      disconnectOnEmptyChannelsAfterMs: 0,
+    },
     auth: {
       autoRefreshToken: false,
       detectSessionInUrl: false,
@@ -36,14 +48,18 @@ export function createSupabaseBrowserClient(): SupabaseClient {
 export async function createAuthedSupabaseBrowserClient(
   session: Pick<AuthSession, "accessToken" | "refreshToken">,
 ): Promise<SupabaseClient> {
-  const client = createSupabaseBrowserClient();
-  const { error } = await client.auth.setSession({
-    access_token: session.accessToken,
-    refresh_token: session.refreshToken,
-  });
+  if (!session.accessToken) {
+    throw new Error("Sign in before accessing Supabase.");
+  }
 
-  if (error) {
-    throw new Error(error.message);
+  const cached = authenticatedClients.get(session.accessToken);
+  if (cached) return cached;
+
+  const client = createSupabaseBrowserClient(session.accessToken);
+  authenticatedClients.set(session.accessToken, client);
+  if (authenticatedClients.size > MAX_AUTHENTICATED_CLIENTS) {
+    const oldestToken = authenticatedClients.keys().next().value;
+    if (oldestToken) authenticatedClients.delete(oldestToken);
   }
 
   return client;

@@ -21,14 +21,27 @@ import {
 
 const LIVE_SYNC_DEBOUNCE_MS = 350;
 const FULL_RECONCILE_INTERVAL_MS = 5 * 60 * 1000;
+type LiveSyncMode = "pull" | "full" | "initialize";
+
+function prioritizeSyncMode(
+  current: LiveSyncMode | null,
+  next: LiveSyncMode,
+): LiveSyncMode {
+  if (current === "initialize" || next === "initialize") return "initialize";
+  if (current === "full" || next === "full") return "full";
+  return "pull";
+}
 
 export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
-  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const syncingRef = useRef(false);
-  const pendingRef = useRef(false);
-  const [accountRevision, setAccountRevision] = useState(0);
+  const runningSyncRef = useRef<Promise<void> | null>(null);
+  const [, setAccountRevision] = useState(0);
   const [billingRevision, setBillingRevision] = useState(0);
+  const userId = session?.user.id;
+  const accessToken = session?.accessToken;
+  // Binding an unbound vault to its existing user does not change compatibility
+  // and should not restart the initialization that performs that binding.
+  const accountCompatible = userId ? isSyncAccountCompatible(userId) : false;
 
   useEffect(() => {
     const handleAccountChange = () => {
@@ -64,9 +77,10 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (
-      !session ||
+      !userId ||
+      !accessToken ||
       !supabaseConfig.isConfigured ||
-      !isSyncAccountCompatible(session.user.id)
+      !accountCompatible
     ) {
       return;
     }
@@ -74,44 +88,62 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     let disposed = false;
     let unsubscribe: (() => void) | undefined;
     let reconcileInterval: number | undefined;
+    let syncTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingMode: LiveSyncMode | null = null;
+    let draining = false;
+    let starting = false;
+    let started = false;
 
-    const runSync = async (mode: "pull" | "full" | "initialize") => {
-      if (disposed) return;
-
-      if (syncingRef.current) {
-        pendingRef.current = true;
-        return;
-      }
-
-      syncingRef.current = true;
+    const runSync = async (mode: LiveSyncMode) => {
+      if (disposed || !navigator.onLine) return;
+      pendingMode = prioritizeSyncMode(pendingMode, mode);
+      if (draining) return;
+      draining = true;
       try {
-        const result =
-          mode === "pull"
-            ? await pullRemoteVaultNow()
-            : mode === "initialize"
-              ? await initializeLiveVaultSync()
-              : await syncVaultNow();
-        if (!result.success) {
-          throw new Error(result.error ?? "Vaulty sync failed.");
+        while (pendingMode && !disposed && navigator.onLine) {
+          // A token/account effect can replace this one while a sync is still
+          // completing. Wait for that operation instead of overlapping it.
+          while (runningSyncRef.current) {
+            await runningSyncRef.current;
+          }
+          if (disposed || !navigator.onLine) return;
+
+          const nextMode = pendingMode;
+          pendingMode = null;
+          const operation = (async () => {
+            try {
+              const result =
+                nextMode === "pull"
+                  ? await pullRemoteVaultNow()
+                  : nextMode === "initialize"
+                    ? await initializeLiveVaultSync()
+                    : await syncVaultNow();
+              if (!result.success) {
+                throw new Error(result.error ?? "Vaulty sync failed.");
+              }
+            } catch (err) {
+              console.error("Vaulty live sync failed:", err);
+            }
+          })();
+          runningSyncRef.current = operation;
+          await operation;
+          if (runningSyncRef.current === operation) {
+            runningSyncRef.current = null;
+          }
         }
-      } catch (err) {
-        console.error("Vaulty live sync failed:", err);
       } finally {
-        syncingRef.current = false;
-        if (pendingRef.current && !disposed) {
-          pendingRef.current = false;
-          schedulePull();
-        }
+        draining = false;
       }
     };
 
     const schedulePull = () => {
       if (disposed) return;
-      if (syncTimerRef.current) {
-        clearTimeout(syncTimerRef.current);
+      if (syncTimer) {
+        clearTimeout(syncTimer);
       }
-      syncTimerRef.current = setTimeout(
+      syncTimer = setTimeout(
         () => {
+          syncTimer = undefined;
           void runSync("pull");
         },
         LIVE_SYNC_DEBOUNCE_MS,
@@ -119,6 +151,8 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     };
 
     const startLiveSync = async () => {
+      if (disposed || starting || !navigator.onLine) return;
+      starting = true;
       try {
         const entitlements = await getBillingEntitlements();
         if (disposed || !hasBillingSyncAccess(entitlements)) {
@@ -139,26 +173,33 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        started = true;
         await runSync("initialize");
+        if (disposed) return;
         reconcileInterval = window.setInterval(() => {
           void runSync("full");
         }, FULL_RECONCILE_INTERVAL_MS);
       } catch (err) {
         console.error("Vaulty live sync failed:", err);
+      } finally {
+        starting = false;
       }
     };
 
     const handleOnline = () => {
-      void runSync("full");
+      if (started) {
+        void runSync("full");
+      } else {
+        void startLiveSync();
+      }
     };
     window.addEventListener("online", handleOnline);
     void startLiveSync();
 
     return () => {
       disposed = true;
-      if (syncTimerRef.current) {
-        clearTimeout(syncTimerRef.current);
-        syncTimerRef.current = null;
+      if (syncTimer) {
+        clearTimeout(syncTimer);
       }
       if (reconcileInterval) {
         window.clearInterval(reconcileInterval);
@@ -166,7 +207,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("online", handleOnline);
       unsubscribe?.();
     };
-  }, [accountRevision, billingRevision, session]);
+  }, [accountCompatible, billingRevision, userId, accessToken]);
 
   return <>{children}</>;
 }
