@@ -1265,7 +1265,7 @@ function SyncSection() {
       setStatus(
         result.success
           ? `Sync complete. Uploaded ${result.pushed}, pulled ${result.pulled}, removed ${result.deleted}.`
-          : result.error ?? "Sync failed.",
+          : (result.error ?? "Sync failed."),
       );
     } catch (err) {
       setStatus(err instanceof Error ? err.message : String(err));
@@ -1311,9 +1311,7 @@ function SyncSection() {
     [entitlements],
   );
   const hasSyncAccountConflict = Boolean(
-    session &&
-      boundSyncAccountId &&
-      boundSyncAccountId !== session.user.id,
+    session && boundSyncAccountId && boundSyncAccountId !== session.user.id,
   );
   const billingControlClassName =
     "px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50";
@@ -1604,9 +1602,9 @@ function SyncSection() {
                 ? "Checking account..."
                 : hasSyncAccountConflict
                   ? "Sync paused to prevent this vault from being mixed with another account."
-                : hasSyncAccess
-                  ? "Live sync enabled. Changes sync automatically."
-                  : "Subscription required")
+                  : hasSyncAccess
+                    ? "Live sync enabled. Changes sync automatically."
+                    : "Subscription required")
             }
           >
             <span
@@ -2296,23 +2294,6 @@ export function SettingsScreen({ isOpen, onClose }: SettingsScreenProps) {
                 <SFIcon icon={sfArrowLeft} size={10} />
                 Back to app
               </button>
-
-              {/* <label
-                className={clsx(
-                  "flex h-10 items-center gap-2 rounded-xl border px-3",
-                  "border-neutral-200 bg-white text-neutral-500 shadow-sm",
-                  "dark:border-white/10 dark:bg-white/5 dark:text-neutral-400",
-                )}
-              >
-                <SFIcon icon={sfMagnifyingglass} size={15} />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search settings..."
-                  className="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-500"
-                />
-              </label> */}
             </div>
 
             <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-2 pb-6">
