@@ -151,6 +151,12 @@ export function ItemCard({
 }: ItemCardProps) {
   const { settings } = useSettings();
   const [isEditing, setIsEditing] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const handleMenuOpenChange = useCallback((isOpen: boolean) => {
+    setIsMenuOpen(isOpen);
+    setMenuPosition(null);
+  }, []);
   const [editContent, setEditContent] = useState(item.content);
   const [selectedImagePath, setSelectedImagePath] = useState<string | null>(
     null,
@@ -231,7 +237,17 @@ export function ItemCard({
   };
 
   return (
-    <article className="group relative flex gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-black/5 dark:hover:bg-white/5">
+    <article
+      className="group relative flex gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+      onContextMenu={(event) => {
+        // Keep native text-editing menus available while editing an item.
+        if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable]")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setMenuPosition({ x: event.clientX, y: event.clientY });
+        setIsMenuOpen(true);
+      }}
+    >
       {/* Avatar/Type Badge */}
 
       {/* Content */}
@@ -409,6 +425,9 @@ export function ItemCard({
       <div className="absolute top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100">
         <DropdownMenu
           trigger={<SFIcon icon={sfEllipsis} size={12} />}
+          isOpen={isMenuOpen}
+          onOpenChange={handleMenuOpenChange}
+          position={menuPosition}
           items={[
             ...(onEdit
               ? [
