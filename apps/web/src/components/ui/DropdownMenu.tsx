@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, ReactNode } from "react";
 import clsx from "clsx";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { IconDefinition } from "@bradleyhodges/sfsymbols-types";
+import dropdownMenuStyles from "@/styles/modules/Dropdown.module.css";
 
 export interface DropdownMenuItem {
   label: string;
@@ -79,12 +80,7 @@ export function DropdownMenu({
         <div
           ref={menuRef}
           className={clsx(
-            "p-1",
-            "absolute z-50 min-w-[160px]",
-            "overflow-hidden rounded-xl",
-            "backdrop-blur-xl shadow-lg",
-            "bg-neutral-100 dark:bg-neutral-900",
-            "border border-black/10 dark:border-white/10",
+            dropdownMenuStyles.menu,
             align === "right" ? "right-0" : "left-0",
           )}
         >
@@ -95,18 +91,10 @@ export function DropdownMenu({
                 item.onClick();
                 setIsOpen(false);
               }}
-              // className={clsx(
-              //   "cursor-pointer",
-              //   "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors",
-              //   item.variant === "danger"
-              //     ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-              //     : "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700",
-              // )}
               className={clsx(
-                "cursor-pointer rounded-lg flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors",
-                item.variant === "danger"
-                  ? "text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-400/10"
-                  : "text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/5",
+                dropdownMenuStyles.menuItem,
+                item.variant === "danger" &&
+                  "!text-red-600 hover:!bg-red-100 dark:!text-red-400 dark:hover:!bg-red-400/10",
               )}
             >
               {item.icon && <SFIcon icon={item.icon} size={14} />}

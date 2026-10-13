@@ -46,6 +46,7 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from "@dnd-kit/sortable";
+import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 
 interface SidebarProps {
   activeFilter: string;
@@ -469,7 +470,7 @@ export function Sidebar({
       // Motion animates the width directly (0px -> 224px)
       animate={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
       initial={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
-      transition={{ duration: 0.33, ease: [0.308, 0.003, 0.142, 1] }}
+      transition={{ duration: 0.44, ease: [0.308, 0.003, 0.142, 1] }}
       style={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
     >
       {/* Inner wrapper: fixed width so content clips instead of squishing */}
@@ -479,95 +480,73 @@ export function Sidebar({
       >
         {/* Filters */}
         <nav className="space-y-0.5 p-2">
-          <AnimatePresence initial={false}>
-            {filters.map((filter) => (
-              <motion.button
-                key={filter.id}
-                id="sidebar-button"
-                onClick={() => onFilterChange(filter.id)}
-                className={clsx(
-                  "flex w-full items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors duration-[250ms] hover:duration-0",
-                  activeFilter === filter.id
-                    ? `text-black/90 dark:text-white/90
-                       bg-black/10 dark:bg-white/5`
-                    : `text-black/75 hover:text-black/90 dark:text-white/75 dark:hover:text-white/90
-                      hover:bg-black/5 dark:hover:bg-white/5`,
-                )}
-                initial={{ opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.15, ease: "easeOut" }}
-                suppressHydrationWarning
-              >
-                {showSidebarIcons && (
-                  <SFIcon
-                    icon={filter.icon}
-                    size={14}
-                    className={clsx(
-                      "shrink-0 transition-colors",
-                      activeFilter === filter.id
-                        ? "text-black/80 dark:text-white/80"
-                        : "text-black/45 dark:text-white/40",
-                    )}
-                  />
-                )}
-                <span>{filter.label}</span>
-                {filter.id === "feeds" && unseenPulseCount > 0 && (
-                  <span
-                    className={clsx(
-                      // "scale-[15] z-[1000] absolute left-1/2 top-1/2",
-                      "aspect-square rounded-full",
-                      "grid place-items-center",
-                      "size-4 ml-auto",
-                      "text-[12px] text-center",
-                      "bg-[var(--accent-600)] font-semibold text-white",
-                      {
-                        "px-[3px]": unseenPulseCount <= 10,
-                      },
-                    )}
-                  >
-                    {unseenPulseCount > 99 ? "99+" : unseenPulseCount}
-                  </span>
-                )}
-              </motion.button>
-            ))}
-          </AnimatePresence>
+          {filters.map((filter) => (
+            <button
+              key={filter.id}
+              id="sidebar-button"
+              onClick={() => onFilterChange(filter.id)}
+              className={clsx(
+                sidebarStyles.button,
+                activeFilter === filter.id &&
+                  "bg-black/5 text-black/90 dark:bg-white/5 dark:text-white/90",
+              )}
+            >
+              {showSidebarIcons && (
+                <SFIcon
+                  icon={filter.icon}
+                  size={14}
+                  className={clsx(
+                    "shrink-0 transition-colors",
+                    activeFilter === filter.id
+                      ? "text-black/80 dark:text-white/80"
+                      : "text-black/45 dark:text-white/40",
+                  )}
+                />
+              )}
+              <span>{filter.label}</span>
+              {filter.id === "feeds" && unseenPulseCount > 0 && (
+                <span
+                  className={clsx(
+                    // "scale-[15] z-[1000] absolute left-1/2 top-1/2",
+                    "aspect-square rounded-full",
+                    "grid place-items-center",
+                    "size-4 ml-auto",
+                    "text-[12px] text-center",
+                    "bg-[var(--accent-600)] font-semibold text-white",
+                    {
+                      "px-[3px]": unseenPulseCount <= 10,
+                    },
+                  )}
+                >
+                  {unseenPulseCount > 99 ? "99+" : unseenPulseCount}
+                </span>
+              )}
+            </button>
+          ))}
         </nav>
 
         {/* Folders & Pages Tree */}
         <div className="flex-1 px-2 pb-4 relative">
-          <div id="sidebar-folder-header" className="flex items-center justify-between px-2 py-2">
-            <h3
-              id="sidebar-folder-header-subtitle"
-              className={clsx(
-                "select-none",
-                "text-xs font-semibold uppercase ",
-                "text-black/35 dark:text-white/25",
-              )}
+          <div
+            id="sidebar-folder-header"
+            // className="flex items-center justify-between px-2 py-2"
+            className={clsx(sidebarStyles.folderHeader)}
+          >
+            <h3 id="sidebar-folder-header-subtitle">Folders</h3>
+            <div
+              id="sidebar-folder-header-buttons"
+              className={clsx(sidebarStyles.folderHeaderButtons)}
             >
-              Folders
-            </h3>
-            <div id="sidebar-folder-header-buttons" className="flex gap-2.5">
               <button
+                id="sidebar-folder-header-button-new-folder"
                 onClick={() => startCreateFolder(null)}
-                className={clsx(
-                  "cursor-pointer",
-                  "transition-colors",
-                  "text-black/35 hover:text-black/75",
-                  "dark:text-white/25 dark:hover:text-white/35",
-                )}
                 title="New Folder"
               >
                 <SFIcon icon={sfFolder} size={14} />
               </button>
               <button
+                id="sidebar-folder-header-button-new-page"
                 onClick={() => startCreatePage(null)}
-                className={clsx(
-                  "cursor-pointer",
-                  "transition-colors",
-                  "text-black/35 hover:text-black/75",
-                  "dark:text-white/25 dark:hover:text-white/35",
-                )}
                 title="New Page"
               >
                 <SFIcon icon={sfTextPage} size={13} />

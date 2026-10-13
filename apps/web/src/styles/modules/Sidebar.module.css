@@ -1,0 +1,84 @@
+.button {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 250ms;
+}
+
+.button:hover {
+  transition-duration: 0ms;
+}
+
+.button:hover {
+  color: rgba(0, 0, 0, 0.9);
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  .button:hover {
+    color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+/* ---------------- */
+
+.folderHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem;
+  & h3[id="sidebar-folder-header-subtitle"] {
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 600;
+    -webkit-user-select: none;
+    user-select: none;
+    color: rgba(0, 0, 0, 0.35);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .folderHeader {
+    & h3[id="sidebar-folder-header-subtitle"] {
+      color: rgba(255, 255, 255, 0.25);
+    }
+  }
+}
+
+.folderHeaderButtons {
+  display: flex;
+  gap: 0.625rem;
+  & button {
+    cursor: pointer;
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+    color: rgba(0, 0, 0, 0.35);
+    &:hover {
+      color: rgba(0, 0, 0, 0.75);
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .folderHeaderButtons {
+    & button {
+      color: rgba(255, 255, 255, 0.25);
+      &:hover {
+        color: rgba(255, 255, 255, 0.35);
+      }
+    }
+  }
+}
+
+/* ---------------- */

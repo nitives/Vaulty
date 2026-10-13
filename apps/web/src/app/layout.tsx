@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import "./globals.css";
 import { VaultyMotionConfig } from "@/components/layout/VaultyMotionConfig";
 import { SettingsProvider } from "@/lib/settings";
 import { AuthProvider } from "@/lib/auth";
 import { LiveSyncProvider } from "@/lib/liveSync";
+import "./globals.css";
 
 const SFPro = localFont({
   src: "../../public/fonts/SF-Pro.ttf",
