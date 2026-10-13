@@ -56,6 +56,9 @@ export function useItems() {
             ...item.metadata,
           };
 
+          if (result.siteName?.trim()) {
+            nextMetadata.siteName = result.siteName.trim();
+          }
           if (result.title?.trim()) {
             nextMetadata.title = result.title.trim();
           }
@@ -67,6 +70,7 @@ export function useItems() {
           }
 
           const hasChanged =
+            nextMetadata.siteName !== item.metadata?.siteName ||
             nextMetadata.title !== item.metadata?.title ||
             nextMetadata.description !== item.metadata?.description ||
             nextMetadata.image !== item.metadata?.image;
@@ -225,7 +229,7 @@ export function useItems() {
             finalContent,
             newItemId,
           );
-          if (result && (result.title || result.description || result.image)) {
+          if (result && (result.siteName || result.title || result.description || result.image)) {
             metadata = result;
           }
         } catch (e) {

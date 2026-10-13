@@ -37,6 +37,7 @@ export interface Item {
   };
   metadata?: {
     title?: string;
+    siteName?: string;
     description?: string;
     image?: string;
     artist?: string;
@@ -241,7 +242,7 @@ export function ItemCard({
 
   return (
     <article
-      className="group relative flex gap-3 rounded-xl p-1.5 pt-3 transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+      className="group relative flex gap-3 rounded-xl p-1.5 transition-colors"
       onContextMenu={(event) => {
         // Keep native text-editing menus available while editing an item.
         if (
@@ -260,12 +261,7 @@ export function ItemCard({
       {/* Content */}
       <div className="min-w-0 flex-1">
         {/* Header: type label + timestamp */}
-        <div className="flex items-center gap-2 -mt-[5px]">
-          <SFIcon
-            className="text-neutral-900/10 group-hover:text-neutral-900/50 transition-colors dark:text-white/10 group-hover:dark:text-white"
-            icon={sfCircleFill}
-            size={6}
-          />
+        <div className="flex items-center gap-2">
           <span
             data-vaulty-hierarchy="secondary"
             id="item-time"

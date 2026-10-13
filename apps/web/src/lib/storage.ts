@@ -40,6 +40,7 @@ export interface StoredItem {
   };
   metadata?: {
     title?: string;
+    siteName?: string;
     description?: string;
     image?: string;
   };

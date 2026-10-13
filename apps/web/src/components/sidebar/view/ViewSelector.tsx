@@ -1,8 +1,7 @@
 import {
   sfHouse,
   sfNewspaper,
-  sfPhoto,
-  sfPencilTipCropCircle,
+  sfCircleDashed,
 } from "@bradleyhodges/sfsymbols";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import sidebarStyles from "@/styles/modules/Sidebar.module.css";
@@ -16,8 +15,8 @@ interface ViewSelectorProps {
 const views = [
   { id: "home", label: "Home", icon: sfHouse, filter: "all" },
   { id: "feeds", label: "Feeds", icon: sfNewspaper, filter: "feeds" },
-  { id: "images", label: "Images", icon: sfPhoto },
-  { id: "drawing", label: "Drawing", icon: sfPencilTipCropCircle },
+  { id: "coming-soon1", label: "Coming Soon", icon: sfCircleDashed },
+  { id: "coming-soon2", label: "Coming Soon", icon: sfCircleDashed },
 ];
 
 export const ViewSelector = ({

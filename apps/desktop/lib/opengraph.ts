@@ -1,5 +1,6 @@
 export interface OpenGraphData {
   title?: string;
+  siteName?: string;
   description?: string;
   image?: string;
 }
@@ -25,6 +26,14 @@ export async function fetchOpenGraph(url: string): Promise<OpenGraphData> {
       ) ||
       html.match(/<title>(.*?)<\/title>/i);
 
+    const siteNameMatch =
+      html.match(
+        /<meta\s+(?:property|name)=["']og:site_name["']\s+content=["'](.*?)["']/i,
+      ) ||
+      html.match(
+        /<meta\s+content=["'](.*?)["']\s+(?:property|name)=["']og:site_name["']/i,
+      );
+
     const descMatch =
       html.match(
         /<meta\s+(?:property|name)=["'](?:og:description|description)["']\s+content=["'](.*?)["']/i,
@@ -42,6 +51,7 @@ export async function fetchOpenGraph(url: string): Promise<OpenGraphData> {
       );
 
     return {
+      siteName: siteNameMatch ? decodeHTMLEntities(siteNameMatch[1]) : undefined,
       title: titleMatch ? decodeHTMLEntities(titleMatch[1]) : undefined,
       description: descMatch ? decodeHTMLEntities(descMatch[1]) : undefined,
       image: imgMatch ? decodeHTMLEntities(imgMatch[1]) : undefined,

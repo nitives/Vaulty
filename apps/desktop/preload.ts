@@ -171,6 +171,7 @@ declare global {
         itemId?: string,
       ) => Promise<{
         title?: string;
+        siteName?: string;
         description?: string;
         image?: string;
       }>;

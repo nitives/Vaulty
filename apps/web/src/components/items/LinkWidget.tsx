@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { useColor } from "color-thief-react";
 import { useResolvedMediaUrl } from "@/hooks/useResolvedMediaUrl";
-import { safeExternalHref } from "@/lib/urls";
+import { getLinkSiteName, safeExternalHref } from "@/lib/urls";
 import type { Item } from "./ItemCard";
+import linkWidgetStyles from "@/styles/modules/LinkWidget.module.css";
+import clsx from "clsx";
+import { ProgressiveBlur } from "../ui/ProgressiveBlur";
 
 interface LinkWidgetProps {
   item: Item;
@@ -110,9 +113,39 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex flex-col rounded-sm overflow-hidden max-w-lg"
+      className={clsx(linkWidgetStyles.card)}
     >
-      {cardContent}
+      {showImage && (
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            className={clsx(linkWidgetStyles.mainImage)}
+            alt={title}
+            onError={() => setFailedImagePath(rawImagePath)}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            className={clsx(linkWidgetStyles.flippedImage)}
+            alt={title}
+            onError={() => setFailedImagePath(rawImagePath)}
+          />
+          <div className={clsx(linkWidgetStyles.blurOverlay)}>
+            <ProgressiveBlur
+              height={100}
+              steps={10}
+              direction="to top"
+              className="absolute bottom-0 left-0 w-full z-5"
+            />
+          </div>
+        </div>
+      )}
+      <div className={clsx(linkWidgetStyles.content)}>
+        <h3>{getLinkSiteName(href, item.metadata?.siteName)}</h3>
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </div>
     </a>
   );
 };

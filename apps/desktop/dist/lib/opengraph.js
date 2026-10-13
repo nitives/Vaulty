@@ -14,11 +14,14 @@ async function fetchOpenGraph(url) {
         const titleMatch = html.match(/<meta\s+(?:property|name)=["']og:title["']\s+content=["'](.*?)["']/i) ||
             html.match(/<meta\s+content=["'](.*?)["']\s+(?:property|name)=["']og:title["']/i) ||
             html.match(/<title>(.*?)<\/title>/i);
+        const siteNameMatch = html.match(/<meta\s+(?:property|name)=["']og:site_name["']\s+content=["'](.*?)["']/i) ||
+            html.match(/<meta\s+content=["'](.*?)["']\s+(?:property|name)=["']og:site_name["']/i);
         const descMatch = html.match(/<meta\s+(?:property|name)=["'](?:og:description|description)["']\s+content=["'](.*?)["']/i) ||
             html.match(/<meta\s+content=["'](.*?)["']\s+(?:property|name)=["'](?:og:description|description)["']/i);
         const imgMatch = html.match(/<meta\s+(?:property|name)=["']og:image["']\s+content=["'](.*?)["']/i) ||
             html.match(/<meta\s+content=["'](.*?)["']\s+(?:property|name)=["']og:image["']/i);
         return {
+            siteName: siteNameMatch ? decodeHTMLEntities(siteNameMatch[1]) : undefined,
             title: titleMatch ? decodeHTMLEntities(titleMatch[1]) : undefined,
             description: descMatch ? decodeHTMLEntities(descMatch[1]) : undefined,
             image: imgMatch ? decodeHTMLEntities(imgMatch[1]) : undefined,
