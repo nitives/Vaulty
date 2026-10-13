@@ -1,10 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Item } from "@/components";
 import type { DeleteItemOptions } from "@/components/items/ItemCard";
 import { generateId } from "@/lib/utils";
 import { parseSearchQuery } from "@/lib/search";
 import { useSettings } from "@/lib/settings";
+import { getElectronAPI } from "@/lib/electron";
+import { getVaultAssetRelativePath } from "@/lib/media";
+import { readAudioMetadata } from "@/lib/mediaImport";
 import {
   loadItems as loadStoredItems,
   addItem as addStoredItem,
@@ -16,6 +19,35 @@ import {
   VAULTY_SYNC_COMPLETE_EVENT,
 } from "@/lib/storage";
 
+function hasAudioFilenameTitle(item: Item): boolean {
+  const title = item.metadata?.title?.trim();
+  if (!title) return true;
+  const filename = item.imageUrl?.split(/[\\/]/).pop() || "";
+  const originalFilename = filename.replace(/^\d+_/, "");
+  const safeTitle = title.replace(/[^a-zA-Z0-9._-]/g, "_");
+  return safeTitle === filename || safeTitle === originalFilename;
+}
+
+function getAudioCoverExtension(dataUrl: string): string | undefined {
+  const mime = /^data:(image\/[^;,]+);/i.exec(dataUrl)?.[1];
+  const extensions: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/bmp": "bmp",
+  };
+  return mime ? extensions[mime.toLowerCase()] : undefined;
+}
+
+function needsAudioMetadata(item: Item): boolean {
+  return (
+    hasAudioFilenameTitle(item) ||
+    !item.metadata?.artist?.trim() ||
+    item.metadata.artist.trim().toLowerCase() === "unknown artist"
+  );
+}
+
 export function useItems() {
   const { settings } = useSettings();
   const [items, setItems] = useState<Item[]>([]);
@@ -26,6 +58,91 @@ export function useItems() {
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [itemToMove, setItemToMove] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const audioMetadataAttempts = useRef(new Set<string>());
+
+  const refreshAudioMetadata = useCallback(async (sourceItems: Item[]) => {
+    const api = getElectronAPI();
+    if (!api?.readVaultFile) return;
+
+    // Read one local audio file at a time to avoid holding a whole library in memory.
+    for (const item of sourceItems) {
+      if (item.type !== "audio" || !item.imageUrl || !needsAudioMetadata(item)) {
+        continue;
+      }
+      const relativePath = getVaultAssetRelativePath(item.imageUrl);
+      if (!relativePath?.startsWith("audios/")) continue;
+      const attemptKey = `${item.id}:${relativePath}`;
+      if (audioMetadataAttempts.current.has(attemptKey)) continue;
+      audioMetadataAttempts.current.add(attemptKey);
+
+      try {
+        const file = await api.readVaultFile(relativePath);
+        if (!file.success || !file.data?.startsWith("data:")) continue;
+        const audioBlob = await (await fetch(file.data)).blob();
+        const embedded = await readAudioMetadata(audioBlob);
+        if (!Object.values(embedded).some(Boolean)) continue;
+
+        let coverPath: string | undefined;
+        if (embedded.image && !item.metadata?.image?.trim()) {
+          const extension = getAudioCoverExtension(embedded.image);
+          if (extension) {
+            const safeId = item.id.replace(/[^a-zA-Z0-9._-]/g, "_");
+            const cover = await saveAudioImage(
+              embedded.image,
+              `${safeId}_cover.${extension}`,
+            );
+            coverPath = cover?.path;
+          }
+        }
+
+        // Preserve edits made while reading tags/saving art, and never restore a deleted item.
+        const currentItem = (await loadStoredItems()).find(
+          (storedItem) => storedItem.id === item.id,
+        );
+        if (
+          !currentItem ||
+          currentItem.type !== "audio" ||
+          currentItem.imageUrl !== item.imageUrl
+        ) {
+          continue;
+        }
+        const metadata: NonNullable<Item["metadata"]> = {
+          ...currentItem.metadata,
+        };
+        if (embedded.title && hasAudioFilenameTitle(currentItem)) {
+          metadata.title = embedded.title;
+        }
+        if (
+          embedded.artist &&
+          (!metadata.artist?.trim() ||
+            metadata.artist.trim().toLowerCase() === "unknown artist")
+        ) {
+          metadata.artist = embedded.artist;
+        }
+        if (embedded.album && !metadata.album?.trim()) {
+          metadata.album = embedded.album;
+        }
+        if (embedded.year && !metadata.year?.trim()) {
+          metadata.year = embedded.year;
+        }
+        if (coverPath && !metadata.image?.trim()) {
+          metadata.image = coverPath;
+        }
+        const hasChanged = (["title", "artist", "album", "year", "image"] as const)
+          .some((key) => metadata[key] !== currentItem.metadata?.[key]);
+        if (!hasChanged) continue;
+
+        await updateStoredItem({ ...currentItem, metadata });
+        setItems((prev) =>
+          prev.map((storedItem) =>
+            storedItem.id === item.id ? { ...storedItem, metadata } : storedItem,
+          ),
+        );
+      } catch {
+        // Missing or unreadable local files leave existing metadata untouched.
+      }
+    }
+  }, []);
 
   const refreshLinkMetadata = useCallback(async (sourceItems: Item[]) => {
     if (!window.electronAPI?.fetchMetadata || sourceItems.length === 0) {
@@ -122,7 +239,10 @@ export function useItems() {
       try {
         const storedItems = await loadStoredItems();
         setItems(storedItems);
-        if (refreshMetadata) void refreshLinkMetadata(storedItems);
+        if (refreshMetadata) {
+          void refreshLinkMetadata(storedItems);
+          void refreshAudioMetadata(storedItems);
+        }
       } catch (err) {
         console.error("Failed to load items:", err);
       } finally {
@@ -138,7 +258,7 @@ export function useItems() {
     return () => {
       window.removeEventListener(VAULTY_SYNC_COMPLETE_EVENT, handleSyncComplete);
     };
-  }, [refreshLinkMetadata]);
+  }, [refreshLinkMetadata, refreshAudioMetadata]);
 
   const handleAddItem = useCallback(
     async (
@@ -237,7 +357,7 @@ export function useItems() {
           console.error("Failed to fetch metadata:", e);
         }
       } else if (providedMetadata) {
-        metadata = providedMetadata;
+        metadata = { ...providedMetadata };
 
         // Save extracted audio cover art in the audios folder
         if (
@@ -249,14 +369,17 @@ export function useItems() {
             /[^a-zA-Z0-9._-]/g,
             "_",
           );
-          const timestamp = Date.now();
-          const coverFilename = `${timestamp}_${safeName}_cover.jpg`;
-          const saveResult = await saveAudioImage(
-            metadata.image,
-            coverFilename,
-          );
-          if (saveResult && saveResult.path) {
-            metadata.image = saveResult.path; // Store the local path instead of base64
+          const extension = getAudioCoverExtension(metadata.image);
+          if (extension) {
+            const timestamp = Date.now();
+            const coverFilename = `${timestamp}_${safeName}_cover.${extension}`;
+            const saveResult = await saveAudioImage(
+              metadata.image,
+              coverFilename,
+            );
+            if (saveResult && saveResult.path) {
+              metadata.image = saveResult.path; // Store the local path instead of base64
+            }
           }
         }
       }

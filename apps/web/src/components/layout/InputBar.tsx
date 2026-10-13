@@ -20,9 +20,8 @@ import {
   sfTextQuote,
   sfXmark,
 } from "@bradleyhodges/sfsymbols";
-// @ts-expect-error - ignoring type errors for pre-built bundle
-import jsmediatags from "jsmediatags/dist/jsmediatags.min.js";
-import { AudioPreview } from "../items/AudioCard";
+import { importMediaFile, isAudioFile, type ImportedMediaFile } from "@/lib/mediaImport";
+import { AudioPreview } from "../items/AudioWidget";
 
 interface InputBarProps {
   onSubmit: (
@@ -36,11 +35,8 @@ interface InputBarProps {
   ) => void | Promise<void>;
 }
 
-interface MediaItem {
+interface MediaItem extends ImportedMediaFile {
   id: string;
-  dataUrl: string;
-  name: string;
-  audioMetadata?: Record<string, any>;
 }
 
 interface SelectionToolbarState {
@@ -134,6 +130,9 @@ export function InputBar({ onSubmit }: InputBarProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [showTagInput, setShowTagInput] = useState(false);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const [pendingFileCount, setPendingFileCount] = useState(0);
+  const [importError, setImportError] = useState<string | null>(null);
+  const pendingImportsRef = useRef(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const tagInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -157,62 +156,23 @@ export function InputBar({ onSubmit }: InputBarProps) {
       textarea.scrollHeight > maxHeight ? "auto" : "hidden";
   }, [content]);
 
-  const handleMediaFile = useCallback((file: File) => {
+  const handleMediaFile = useCallback(async (file: File) => {
     const itemId = crypto.randomUUID();
-
-    // Attempt ID3 parsing for audio
-    if (file.type.startsWith("audio/")) {
-      jsmediatags.read(file, {
-        onSuccess: function (tag: any) {
-          const t = tag.tags;
-          let base64String: string | undefined;
-
-          if (t.picture) {
-            let base64 = "";
-            for (let i = 0; i < t.picture.data.length; i++) {
-              base64 += String.fromCharCode(t.picture.data[i]);
-            }
-            base64String = `data:${t.picture.format};base64,${btoa(base64)}`;
-          }
-
-          setMediaItems((prev) =>
-            prev.map((item) =>
-              item.id === itemId
-                ? {
-                    ...item,
-                    audioMetadata: {
-                      title: t.title || file.name,
-                      artist: t.artist,
-                      album: t.album,
-                      year: t.year,
-                      image: base64String,
-                    },
-                  }
-                : item,
-            ),
-          );
-        },
-        onError: function (error: any) {
-          console.error("Error reading audio metadata:", error);
-        },
-      });
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string;
-      setMediaItems((prev) => [
-        ...prev,
-        {
-          id: itemId,
-          dataUrl,
-          name: file.name || file.type.split("/")[0],
-        },
-      ]);
+    pendingImportsRef.current += 1;
+    setPendingFileCount((count) => count + 1);
+    setImportError(null);
+    try {
+      const imported = await importMediaFile(file);
+      setMediaItems((prev) => [...prev, { id: itemId, ...imported }]);
       setShowTagInput(true);
       setTimeout(() => tagInputRef.current?.focus(), 0);
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.error("Failed to import media file:", error);
+      setImportError(`Could not read ${file.name || "this file"}. Try adding it again.`);
+    } finally {
+      pendingImportsRef.current -= 1;
+      setPendingFileCount((count) => count - 1);
+    }
   }, []);
 
   // Global window drag-drop
@@ -241,7 +201,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
       const mediaFiles = files.filter(
         (f) =>
           f.type.startsWith("image/") ||
-          f.type.startsWith("audio/") ||
+          isAudioFile(f) ||
           f.type.startsWith("video/"),
       );
 
@@ -291,6 +251,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
   );
 
   const handleSubmit = useCallback(() => {
+    if (pendingImportsRef.current > 0) return;
     if (!content.trim() && mediaItems.length === 0) return;
 
     if (mediaItems.length > 0) {
@@ -539,7 +500,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
     <button
       type="button"
       onClick={handleSubmit}
-      disabled={!hasContent}
+      disabled={!hasContent || pendingFileCount > 0}
       className={clsx(
         "shrink-0",
         "flex items-center justify-center",
@@ -595,7 +556,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,video/*,audio/*"
+        accept="image/*,video/*,audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus"
         multiple
         onChange={handleFileChange}
         className="hidden"
@@ -621,6 +582,16 @@ export function InputBar({ onSubmit }: InputBarProps) {
         }}
         suppressHydrationWarning
       >
+        {pendingFileCount > 0 && (
+          <p className="mb-2 px-2 text-xs text-neutral-500 dark:text-white/50" role="status">
+            Reading {pendingFileCount === 1 ? "file" : `${pendingFileCount} files`}…
+          </p>
+        )}
+        {importError && (
+          <p className="mb-2 px-2 text-xs text-red-600 dark:text-red-400" role="status">
+            {importError}
+          </p>
+        )}
         {/* Media Previews — horizontal scrollable strip */}
         <AnimatePresence>
           {hasMedia && (

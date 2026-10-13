@@ -14,7 +14,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import clsx from "clsx";
 import { buttonStyles } from "@/styles/Button";
 import { Lightbox } from "../modals/Lightbox";
-import { AudioCard } from "./AudioCard";
+import { AudioWidget } from "./AudioWidget";
 import { LinkWidget } from "./LinkWidget";
 import { AddTagButton, Tags } from "./Tags";
 import { VideoCard } from "./types/VideoCard";
@@ -390,7 +390,7 @@ export function ItemCard({
         )}
 
         {isAudio && item.imageUrl && (
-          <AudioCard item={item} audioUrl={item.imageUrl} />
+          <AudioWidget item={item} audioUrl={item.imageUrl} />
         )}
 
         {isVideo && item.imageUrl && <VideoCard item={item} />}
