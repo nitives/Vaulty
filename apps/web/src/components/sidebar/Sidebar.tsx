@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import clsx from "clsx";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import {
@@ -11,7 +11,6 @@ import {
   sfPencil,
   sfTrash,
   sfTrayFull,
-  sfNewspaper,
   sfNoteText,
   sfPhoto,
   sfLink,
@@ -47,6 +46,7 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import sidebarStyles from "@/styles/modules/Sidebar.module.css";
+import { ViewSelector } from "./view/ViewSelector";
 
 interface SidebarProps {
   activeFilter: string;
@@ -58,14 +58,13 @@ interface SidebarProps {
 
 const filters = [
   { id: "all", label: "Recent", icon: sfTrayFull },
-  { id: "feeds", label: "Feeds", icon: sfNewspaper },
   { id: "notes", label: "Notes", icon: sfNoteText },
   { id: "images", label: "Images", icon: sfPhoto },
   { id: "links", label: "Links", icon: sfLink },
   { id: "audio", label: "Audio", icon: sfWaveform },
 ];
 
-const EXPANDED_WIDTH = 224;
+const EXPANDED_WIDTH = 250;
 const COLLAPSED_WIDTH = 0;
 
 export function Sidebar({
@@ -461,7 +460,7 @@ export function Sidebar({
       id="vaulty-sidebar"
       suppressHydrationWarning
       className={clsx("relative", "flex flex-col overflow-hidden", "sidebar")}
-      // Motion animates the width directly (0px -> 224px)
+      // Motion animates the width directly (0px -> 250px)
       animate={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
       initial={{ width: isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
       transition={{ duration: 0.44, ease: [0.308, 0.003, 0.142, 1] }}
@@ -474,6 +473,11 @@ export function Sidebar({
         className="flex flex-col flex-1 overflow-hidden"
         style={{ minWidth: EXPANDED_WIDTH }}
       >
+        <ViewSelector
+          activeFilter={activeFilter}
+          onFilterChange={onFilterChange}
+          unseenPulseCount={unseenPulseCount}
+        />
         {/* Filters */}
         <nav className="space-y-0.5 p-2">
           {filters.map((filter) => (
@@ -500,23 +504,6 @@ export function Sidebar({
                 />
               )}
               <span>{filter.label}</span>
-              {filter.id === "feeds" && unseenPulseCount > 0 && (
-                <span
-                  className={clsx(
-                    // "scale-[15] z-[1000] absolute left-1/2 top-1/2",
-                    "aspect-square rounded-full",
-                    "grid place-items-center",
-                    "size-4 ml-auto",
-                    "text-[12px] text-center",
-                    "bg-[var(--accent-600)] font-semibold text-white",
-                    {
-                      "px-[3px]": unseenPulseCount <= 10,
-                    },
-                  )}
-                >
-                  {unseenPulseCount > 99 ? "99+" : unseenPulseCount}
-                </span>
-              )}
             </button>
           ))}
         </nav>

@@ -25,7 +25,7 @@
   --edge-border-color-light: rgba(0, 0, 0, 0.1);
   --edge-border-color-dark: rgba(255, 255, 255, 0.1);
   /* --- */
-  --layer-bg: #101010;
+  --layer-bg: #ededec;
   --titlebar-background: var(--layer-bg);
   --sidebar-background: var(--layer-bg);
 }
@@ -43,6 +43,7 @@
 :root.dark {
   --background: var(--background-dark);
   --foreground: var(--foreground-dark);
+  --layer-bg: #101010;
   color-scheme: dark;
 }
 
