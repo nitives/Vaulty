@@ -1,6 +1,7 @@
 .card {
   display: flex;
   position: relative;
+  isolation: isolate;
   flex-direction: column;
   border-radius: 0.75rem;
   overflow: hidden;
@@ -51,6 +52,7 @@
   padding: 0.75rem;
   color: white;
   z-index: 10;
+  mix-blend-mode: plus-lighter;
   & h3 {
     flex: none;
     font-weight: 600;
@@ -62,8 +64,7 @@
     -webkit-box-orient: vertical;
     line-clamp: 1;
     -webkit-line-clamp: 1;
-    mix-blend-mode: plus-lighter;
-    color: rgba(255, 255, 255, 0.35);
+    color: hsl(0, 0%, 30%);
   }
   & h2 {
     flex: none;
@@ -77,7 +78,6 @@
     -webkit-box-orient: vertical;
     line-clamp: 1;
     -webkit-line-clamp: 1;
-    mix-blend-mode: plus-lighter;
   }
   & p {
     flex: none;
@@ -91,7 +91,6 @@
     -webkit-box-orient: vertical;
     line-clamp: 2;
     -webkit-line-clamp: 2;
-    mix-blend-mode: plus-lighter;
-    color: rgba(255, 255, 255, 0.5);
+    color: hsl(0, 0%, 50%);
   }
 }
