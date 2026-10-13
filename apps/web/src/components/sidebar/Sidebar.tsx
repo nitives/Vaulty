@@ -478,6 +478,7 @@ export function Sidebar({
           onFilterChange={onFilterChange}
           unseenPulseCount={unseenPulseCount}
         />
+        <div className={sidebarStyles.sidebarSeparator} />
         {/* Filters */}
         <nav className="space-y-0.5 p-2">
           {filters.map((filter) => (

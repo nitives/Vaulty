@@ -175,6 +175,19 @@
 
 /* ---------------- */
 
+.sidebarSeparator {
+  height: var(--hairline);
+  margin: 12px 12px;
+  margin-bottom: 0px;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sidebarSeparator {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
 .viewSelector {
   --view-selector-surface: rgba(0, 0, 0, 0.05);
   --view-selector-hover: rgba(0, 0, 0, 0.05);
@@ -183,7 +196,7 @@
   align-items: center;
   gap: 8px;
   height: 36px;
-  margin: 8px;
+  padding: 8px;
   border-radius: 18px;
   flex-shrink: 0;
 }
