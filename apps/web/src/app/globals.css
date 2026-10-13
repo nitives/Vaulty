@@ -24,6 +24,17 @@
   /* --- */
   --edge-border-color-light: rgba(0, 0, 0, 0.1);
   --edge-border-color-dark: rgba(255, 255, 255, 0.1);
+  /* --- */
+}
+
+:root {
+  --hairline: 1px;
+}
+
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 2dppx) {
+  :root {
+    --hairline: 0.5px;
+  }
 }
 
 :root.dark {
