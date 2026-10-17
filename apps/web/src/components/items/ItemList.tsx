@@ -1,8 +1,14 @@
 "use client";
+import { memo, useCallback, type RefObject } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { ItemCard, Item, type DeleteItemOptions } from "./ItemCard";
+import styles from "@/styles/modules/ItemList.module.css";
+
+const MemoItemCard = memo(ItemCard);
 
 interface ItemListProps {
   items: Item[];
+  scrollRef?: RefObject<HTMLDivElement | null>;
   onTagClick?: (tag: string) => void;
   onDelete?: (id: string, options?: DeleteItemOptions) => void;
   onEdit?: (id: string, newContent: string) => void;
@@ -20,6 +26,7 @@ interface ItemListProps {
 
 export function ItemList({
   items,
+  scrollRef,
   onTagClick,
   onDelete,
   onEdit,
@@ -28,6 +35,28 @@ export function ItemList({
   emptyMessage,
   isLoading = false,
 }: ItemListProps) {
+  "use no memo"; // TanStack Virtual owns mutable measurements and scroll state.
+  const getItemKey = useCallback((index: number) => items[index].id, [items]);
+  const estimateSize = useCallback((index: number) => {
+    const item = items[index];
+    if (item.type === "image" || item.type === "video") return 340;
+    if (item.type === "audio" || item.type === "link") return 160;
+    return Math.min(500, 60 + item.content.split("\n").length * 20);
+  }, [items]);
+  // This component explicitly opts out of compiler memoization above.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef?.current ?? null,
+    enabled: !!scrollRef && !isLoading,
+    getItemKey,
+    estimateSize,
+    overscan: 5,
+    gap: 4,
+    // The content area's py-6 places the list 24px below the scroll origin.
+    scrollMargin: 24,
+  });
+
   if (isLoading) {
     return (
       <div className="flex flex-col gap-1">
@@ -66,10 +95,29 @@ export function ItemList({
     );
   }
 
+  const cardProps = { onTagClick, onDelete, onEdit, onUpdateTags, onMove };
+  if (scrollRef) {
+    return (
+      <div className={styles.list} style={{ height: virtualizer.getTotalSize() }}>
+        {virtualizer.getVirtualItems().map((row) => (
+          <div
+            key={row.key}
+            data-index={row.index}
+            ref={virtualizer.measureElement}
+            className={styles.row}
+            style={{ top: row.start - virtualizer.options.scrollMargin }}
+          >
+            <MemoItemCard item={items[row.index]} {...cardProps} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-1 scroll-feed">
       {items.map((item) => (
-        <ItemCard
+        <MemoItemCard
           key={item.id}
           item={item}
           onTagClick={onTagClick}

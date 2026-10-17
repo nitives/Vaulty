@@ -7,6 +7,7 @@ const electron_1 = require("electron");
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const paths_1 = require("./lib/paths");
+const tab_shortcuts_1 = require("./lib/tab-shortcuts");
 const settings_1 = require("./lib/settings");
 const storage_1 = require("./lib/storage");
 const icon_1 = require("./lib/icon");
@@ -69,6 +70,13 @@ function createWindow() {
             preload: path_1.default.join(__dirname, "preload.js"),
             spellcheck: true,
         },
+    });
+    mainWindow.webContents.on("before-input-event", (event, input) => {
+        const shortcut = (0, tab_shortcuts_1.getTabShortcut)(input);
+        if (!shortcut)
+            return;
+        event.preventDefault();
+        mainWindow?.webContents.send("tabs:shortcut", shortcut);
     });
     // Apply saved settings on creation and after every page load (including refresh)
     const applySettings = () => {

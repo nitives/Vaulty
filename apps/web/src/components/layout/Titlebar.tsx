@@ -15,6 +15,7 @@ import { getElectronAPI } from "@/lib/electron";
 import { SidebarIcon } from "../sidebar/SidebarIcon";
 import { Spinner } from "../ui/Spinner";
 import { UpdateButton } from "./UpdateButton";
+import { TitlebarTabs, type TitlebarTabsProps } from "./TitlebarTabs";
 
 // Subscribe to nothing - we just use this to detect if we're in the browser
 function subscribe() {
@@ -50,6 +51,7 @@ interface TitlebarProps {
   onOpenSettings?: () => void;
   onToggleSearch?: () => void;
   isProcessing?: boolean;
+  tabControls?: TitlebarTabsProps;
 }
 
 export function Titlebar({
@@ -58,6 +60,7 @@ export function Titlebar({
   onOpenSettings,
   onToggleSearch,
   isProcessing,
+  tabControls,
 }: TitlebarProps) {
   const { settings } = useSettings();
   const isElectron = useSyncExternalStore(
@@ -130,15 +133,17 @@ export function Titlebar({
       {/* App Title */}
       <div
         className={clsx(
-          "flex h-full items-center gap-2",
+          "flex h-full min-w-0 flex-1 items-center gap-2",
           // macOS traffic lights margin
           isMac ? "" : "-ml-1.5",
         )}
         style={
           {
-            WebkitAppRegion: "no-drag",
+            WebkitAppRegion: "drag",
             // macOS traffic lights margin
-            marginLeft: `calc(${macOSTrafficLightsWidth.classic}px + calc(8px * 2))`,
+            marginLeft: isMac
+              ? `calc(${macOSTrafficLightsWidth.classic}px + 16px)`
+              : "10px",
           } as React.CSSProperties
         }
       >
@@ -162,6 +167,7 @@ export function Titlebar({
         />
 
         <TitlebarDivider />
+        {tabControls && <TitlebarTabs {...tabControls} />}
 
         {isProcessing && (
           <div className="flex h-6 w-9 rounded-[5px] text-white items-center justify-center">
@@ -171,7 +177,7 @@ export function Titlebar({
       </div>
 
       {/* Window Controls (Windows/Linux only — macOS uses native traffic lights) */}
-      <div className="flex h-full items-center">
+      <div className="flex h-full shrink-0 items-center">
         <UpdateButton isMac={isMac} />
         {!isMac && <TitlebarWindowControls isMaximized={isMaximized} />}
       </div>
@@ -193,9 +199,10 @@ const TitlebarButton = ({
     <button
       onClick={onClick}
       tabIndex={-1}
+      style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
       className={clsx(
         "cursor-pointer",
-        "flex h-5.5 w-6.5 rounded-[6px] items-center justify-center",
+        "flex h-5.5 w-6.5 shrink-0 rounded-[6px] items-center justify-center",
         "transition-colors dark:mix-blend-plus-lighter",
         "text-neutral-900/75 dark:text-neutral-100",
         "hover:bg-black/10 dark:hover:bg-white/5",
@@ -213,7 +220,8 @@ const TitlebarDivider = () => {
     <div
       style={{
         height: `calc(100% - 18px)`,
-        width: "1px",
+        width: "var(--hairline)",
+        flexShrink: 0,
       }}
       className={clsx(
         "mx-1.5",

@@ -24,6 +24,7 @@ import { importMediaFile, isAudioFile, type ImportedMediaFile } from "@/lib/medi
 import { AudioPreview } from "../items/AudioWidget";
 
 interface InputBarProps {
+  active?: boolean;
   onSubmit: (
     content: string,
     tags: string[],
@@ -123,7 +124,7 @@ function getSelectionAnchorPosition(
   };
 }
 
-export function InputBar({ onSubmit }: InputBarProps) {
+export function InputBar({ onSubmit, active = true }: InputBarProps) {
   const [content, setContent] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -165,7 +166,9 @@ export function InputBar({ onSubmit }: InputBarProps) {
       const imported = await importMediaFile(file);
       setMediaItems((prev) => [...prev, { id: itemId, ...imported }]);
       setShowTagInput(true);
-      setTimeout(() => tagInputRef.current?.focus(), 0);
+      setTimeout(() => {
+        if (tagInputRef.current?.getClientRects().length) tagInputRef.current.focus();
+      }, 0);
     } catch (error) {
       console.error("Failed to import media file:", error);
       setImportError(`Could not read ${file.name || "this file"}. Try adding it again.`);
@@ -175,8 +178,9 @@ export function InputBar({ onSubmit }: InputBarProps) {
     }
   }, []);
 
-  // Global window drag-drop
+  // Only the visible tab may consume files dropped on the window.
   useEffect(() => {
+    if (!active) return;
     const handleWindowDragOver = (e: globalThis.DragEvent) => {
       e.preventDefault();
       setIsDragging(true);
@@ -225,7 +229,7 @@ export function InputBar({ onSubmit }: InputBarProps) {
       window.removeEventListener("dragleave", handleWindowDragLeave);
       window.removeEventListener("drop", handleWindowDrop);
     };
-  }, [handleMediaFile]);
+  }, [handleMediaFile, active]);
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent) => {
@@ -315,7 +319,9 @@ export function InputBar({ onSubmit }: InputBarProps) {
           handleSubmit();
         } else {
           setShowTagInput(true);
-          setTimeout(() => tagInputRef.current?.focus(), 0);
+          setTimeout(() => {
+            if (tagInputRef.current?.getClientRects().length) tagInputRef.current.focus();
+          }, 0);
         }
       }
     }

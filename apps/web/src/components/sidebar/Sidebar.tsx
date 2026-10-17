@@ -54,6 +54,7 @@ interface SidebarProps {
   isCollapsed: boolean;
   items: Item[];
   unseenPulseCount?: number;
+  onPagesChange?: (pages: Page[]) => void;
 }
 
 const filters = [
@@ -73,10 +74,11 @@ export function Sidebar({
   isCollapsed,
   items,
   unseenPulseCount = 0,
+  onPagesChange,
 }: SidebarProps) {
   const { settings } = useSettings();
   const showSidebarIcons = settings.showSidebarIcons ?? true;
-  const [, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
@@ -249,6 +251,10 @@ export function Sidebar({
       );
     };
   }, []);
+
+  useEffect(() => {
+    if (!isLoading) onPagesChange?.(pages);
+  }, [isLoading, pages, onPagesChange]);
 
   const toggleFolder = (folderId: string) => {
     setExpandedFolders((prev) => {

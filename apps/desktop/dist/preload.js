@@ -14,6 +14,11 @@ electron_1.contextBridge.exposeInMainWorld("electronAPI", {
     getVersion: () => electron_1.ipcRenderer.invoke("app:version"),
     getName: () => electron_1.ipcRenderer.invoke("app:name"),
     getPlatform: () => process.platform,
+    onTabShortcut: (callback) => {
+        const listener = (_event, shortcut) => callback(shortcut);
+        electron_1.ipcRenderer.on("tabs:shortcut", listener);
+        return () => electron_1.ipcRenderer.removeListener("tabs:shortcut", listener);
+    },
     // Window controls
     minimizeWindow: () => electron_1.ipcRenderer.invoke("window:minimize"),
     maximizeWindow: () => electron_1.ipcRenderer.invoke("window:maximize"),

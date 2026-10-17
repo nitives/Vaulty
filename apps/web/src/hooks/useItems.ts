@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { Item } from "@/components";
 import type { DeleteItemOptions } from "@/components/items/ItemCard";
 import { generateId } from "@/lib/utils";
@@ -49,13 +49,28 @@ function needsAudioMetadata(item: Item): boolean {
   );
 }
 
-export function useItems() {
+interface ItemViewControls {
+  activeFilter: string;
+  searchQuery: string;
+  activeTagFilter: string | null;
+  setActiveFilter: Dispatch<SetStateAction<string>>;
+  setSearchQuery: Dispatch<SetStateAction<string>>;
+  setActiveTagFilter: Dispatch<SetStateAction<string | null>>;
+}
+
+export function useItems(view?: ItemViewControls) {
   const { settings } = useSettings();
   const [items, setItems] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null);
+  const [localFilter, setLocalFilter] = useState("all");
+  const [localQuery, setLocalQuery] = useState("");
+  const [localTag, setLocalTag] = useState<string | null>(null);
+  const activeFilter = view?.activeFilter ?? localFilter;
+  const searchQuery = view?.searchQuery ?? localQuery;
+  const activeTagFilter = view ? view.activeTagFilter : localTag;
+  const setActiveFilter = view?.setActiveFilter ?? setLocalFilter;
+  const setSearchQuery = view?.setSearchQuery ?? setLocalQuery;
+  const setActiveTagFilter = view?.setActiveTagFilter ?? setLocalTag;
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [itemToMove, setItemToMove] = useState<string | null>(null);
   const imageSearch = useImageSearch(items, isLoading, searchQuery, settings.useClipSearch ?? true, settings.useImageOcr ?? true);
@@ -509,7 +524,7 @@ export function useItems() {
 
   const handleTagClick = useCallback((tag: string) => {
     setActiveTagFilter((prev) => (prev === tag ? null : tag));
-  }, []);
+  }, [setActiveTagFilter]);
 
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
@@ -517,7 +532,7 @@ export function useItems() {
     if (query) {
       setActiveTagFilter(null);
     }
-  }, []);
+  }, [setSearchQuery, setActiveTagFilter]);
 
   // Filter items based on active filter, search query, and tag filter
   const filteredItems = useMemo(() => {

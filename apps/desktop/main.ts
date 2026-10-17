@@ -14,6 +14,7 @@ import path from "path";
 import fs from "fs";
 
 import { getWebAppPath } from "./lib/paths";
+import { getTabShortcut } from "./lib/tab-shortcuts";
 import { loadSettings, applyTransparency } from "./lib/settings";
 import { cleanupOldTrash } from "./lib/storage";
 import { getWindowIcon } from "./lib/icon";
@@ -98,6 +99,14 @@ function createWindow(): void {
       spellcheck: true,
     },
   });
+
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    const shortcut = getTabShortcut(input);
+    if (!shortcut) return;
+    event.preventDefault();
+    mainWindow?.webContents.send("tabs:shortcut", shortcut);
+  });
+
 
   // Apply saved settings on creation and after every page load (including refresh)
   const applySettings = () => {

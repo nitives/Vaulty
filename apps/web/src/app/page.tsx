@@ -4,6 +4,7 @@ import {
   useCallback,
   useMemo,
   useEffect,
+  useLayoutEffect,
   useRef,
   useSyncExternalStore,
 } from "react";
@@ -23,6 +24,8 @@ import {
 import { useSettings } from "@/lib/settings";
 import { useThemeClasses } from "@/hooks/useThemeClasses";
 import { useItems } from "@/hooks/useItems";
+import { useVaultTabs } from "@/hooks/useVaultTabs";
+import type { Page } from "@/lib/storage";
 import { useFeed } from "@/hooks/useFeed";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { sfArrowDown, sfArrowUp } from "@bradleyhodges/sfsymbols";
@@ -60,7 +63,17 @@ export default function Home() {
     return false;
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [searchVisible, setSearchVisible] = useState(false);
+  const tabState = useVaultTabs();
+  const { activeId: activeTabId, activate: activateTab, add: createTab, close: removeTab, reconcilePages } = tabState;
+  const searchVisible = tabState.active.view.searchVisible;
+  const setSearchVisible = tabState.setSearchVisible;
+  const [pageNames, setPageNames] = useState<Record<string, string>>({});
+  const onPagesChange = useCallback((pages: Page[]) => {
+    setPageNames(Object.fromEntries(pages.map((page) => [page.id, page.name])));
+    reconcilePages(pages.map((page) => page.id));
+  }, [reconcilePages]);
+  const tabScrollPositions = useRef(new Map<string, number>());
+  const previousTabId = useRef(activeTabId);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -96,7 +109,7 @@ export default function Home() {
     handleTagClick,
     handleSearch,
     displayItems,
-  } = useItems();
+  } = useItems(tabState.controls);
   const {
     feedItems,
     unseenCount,
@@ -150,7 +163,7 @@ export default function Home() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchVisible, handleSearch]);
+  }, [searchVisible, handleSearch, setSearchVisible]);
 
   const toggleSearch = useCallback(() => {
     setSearchVisible((prev) => {
@@ -161,7 +174,7 @@ export default function Home() {
       }
       return !prev;
     });
-  }, [handleSearch]);
+  }, [handleSearch, setSearchVisible]);
 
   const getSectionStartScrollTop = useCallback(
     (el: HTMLDivElement) => {
@@ -202,12 +215,12 @@ export default function Home() {
   const saveSectionScroll = useCallback((filter: string) => {
     const el = scrollRef.current;
     if (!el) return;
-    sectionScrollPositionsRef.current.set(filter, el.scrollTop);
-  }, []);
+    sectionScrollPositionsRef.current.set(`${activeTabId}:${filter}`, el.scrollTop);
+  }, [activeTabId]);
 
   const handleFilterChange = useCallback(
     (nextFilter: string) => {
-      if (nextFilter === activeFilter) return;
+      if (nextFilter === activeFilter) { setActiveFilter(nextFilter); return; }
       saveSectionScroll(activeFilter);
       setActiveFilter(nextFilter);
     },
@@ -218,9 +231,9 @@ export default function Home() {
     const el = scrollRef.current;
     if (!el) return;
 
-    sectionScrollPositionsRef.current.set(activeFilter, el.scrollTop);
+    sectionScrollPositionsRef.current.set(`${activeTabId}:${activeFilter}`, el.scrollTop);
     updateScrollAffordances(el);
-  }, [activeFilter, updateScrollAffordances]);
+  }, [activeFilter, activeTabId, updateScrollAffordances]);
 
   const scrollToStart = useCallback(() => {
     const el = scrollRef.current;
@@ -233,7 +246,7 @@ export default function Home() {
     }
   }, [browseFromBottom]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = previousScrollStateRef.current;
     const filterChanged = previous.activeFilter !== activeFilter;
     const positionChanged = previous.inputBarPosition !== inputBarPosition;
@@ -259,23 +272,15 @@ export default function Home() {
       return;
     }
 
-    const frame = requestAnimationFrame(() => {
-      const el = scrollRef.current;
-      if (!el) return;
-
-      const savedTop =
-        preserveSectionScroll && !positionChanged
-          ? sectionScrollPositionsRef.current.get(activeFilter)
-          : undefined;
-
-      setSectionScrollTop(
-        typeof savedTop === "number" ? savedTop : getSectionStartScrollTop(el),
-      );
-    });
-
-    return () => cancelAnimationFrame(frame);
+    const el = scrollRef.current;
+    if (!el) return;
+    const savedTop = preserveSectionScroll && !positionChanged
+      ? sectionScrollPositionsRef.current.get(`${activeTabId}:${activeFilter}`)
+      : undefined;
+    setSectionScrollTop(typeof savedTop === "number" ? savedTop : getSectionStartScrollTop(el));
   }, [
     activeFilter,
+    activeTabId,
     getSectionStartScrollTop,
     inputBarPosition,
     isLoading,
@@ -295,15 +300,17 @@ export default function Home() {
     if (!browseFromBottom) return;
     const el = scrollRef.current;
     if (!el) return;
-    if (!stickToBottomRef.current) return;
-
-    const frame = requestAnimationFrame(() => {
-      const current = scrollRef.current;
-      if (!current) return;
-      setSectionScrollTop(getSectionStartScrollTop(current));
-    });
-
-    return () => cancelAnimationFrame(frame);
+    const pinToBottom = () => {
+      if (stickToBottomRef.current) setSectionScrollTop(getSectionStartScrollTop(el));
+    };
+    const frame = requestAnimationFrame(pinToBottom);
+    const observer = new ResizeObserver(pinToBottom);
+    const content = el.lastElementChild;
+    if (content) observer.observe(content);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [
     activeTagFilter,
     browseFromBottom,
@@ -314,6 +321,40 @@ export default function Home() {
     searchQuery,
     setSectionScrollTop,
   ]);
+
+  const saveTabScroll = useCallback(() => {
+    if (scrollRef.current) tabScrollPositions.current.set(activeTabId, scrollRef.current.scrollTop);
+    stickToBottomRef.current = false;
+  }, [activeTabId]);
+  const selectTab = useCallback((id: string) => {
+    if (id === activeTabId) return;
+    saveTabScroll();
+    setItemToDelete(null);
+    setItemToMove(null);
+    activateTab(id);
+  }, [activeTabId, activateTab, saveTabScroll, setItemToDelete, setItemToMove]);
+  const addTab = useCallback(() => {
+    saveTabScroll();
+    setItemToDelete(null);
+    setItemToMove(null);
+    createTab();
+  }, [saveTabScroll, createTab, setItemToDelete, setItemToMove]);
+  const closeTab = useCallback((id: string) => {
+    if (id === activeTabId) {
+      saveTabScroll();
+      setItemToDelete(null);
+      setItemToMove(null);
+    }
+    tabScrollPositions.current.delete(id);
+    removeTab(id);
+  }, [activeTabId, removeTab, saveTabScroll, setItemToDelete, setItemToMove]);
+  useLayoutEffect(() => {
+    if (previousTabId.current === activeTabId) return;
+    previousTabId.current = activeTabId;
+    if (isLoading) return;
+    const el = scrollRef.current;
+    if (el) setSectionScrollTop(tabScrollPositions.current.get(activeTabId) ?? getSectionStartScrollTop(el));
+  }, [activeTabId, isLoading, getSectionStartScrollTop, setSectionScrollTop]);
 
   return (
     <div
@@ -327,6 +368,7 @@ export default function Home() {
         onOpenSettings={() => setSettingsOpen(true)}
         onToggleSearch={toggleSearch}
         isProcessing={isProcessingImage}
+        tabControls={{ tabs: tabState.tabs, activeId: activeTabId, pageNames, onSelect: selectTab, onAdd: addTab, onClose: closeTab }}
       />
 
       {/* Settings Modal */}
@@ -363,6 +405,7 @@ export default function Home() {
           isCollapsed={sidebarCollapsed}
           items={items}
           unseenPulseCount={unseenCount}
+          onPagesChange={onPagesChange}
         />
         {/* Inline script: runs before first paint to collapse sidebar if needed */}
         <script
@@ -384,6 +427,9 @@ export default function Home() {
 
         {/* Main Content */}
         <main
+          id="vault-tab-content"
+          role="tabpanel"
+          aria-labelledby={`vault-tab-${activeTabId}`}
           data-sidebar-collapsed={sidebarCollapsed}
           data-reduce-motion={settings.reduceMotion ?? false}
           className={clsx(
@@ -421,7 +467,7 @@ export default function Home() {
           </div>
 
           {/* Unified Input Bar */}
-          {(activeFilter !== "feeds" || persistInputBarStateOnSwitch) && (
+          {(
             <div
               className={clsx(
                 "z-10 transition-all duration-300",
@@ -429,7 +475,6 @@ export default function Home() {
                   ? "shrink-0 px-4 py-4"
                   : "pointer-events-none absolute bottom-0 left-0 right-0 px-4 py-4 pt-8",
                 activeFilter === "feeds" &&
-                  persistInputBarStateOnSwitch &&
                   "h-0 overflow-hidden !p-0 opacity-0 pointer-events-none",
               )}
             >
@@ -440,16 +485,18 @@ export default function Home() {
                     ? "max-w-4xl"
                     : "pointer-events-auto",
                   activeFilter === "feeds" &&
-                    persistInputBarStateOnSwitch &&
                     "pointer-events-none",
                 )}
               >
-                <InputBar
-                  key={
-                    persistInputBarStateOnSwitch ? "persistent" : activeFilter
-                  }
-                  onSubmit={handleAddItem}
-                />
+                {tabState.tabs.map((tab) => (
+                  <div key={tab.id} hidden={tab.id !== activeTabId}>
+                    <InputBar
+                      key={persistInputBarStateOnSwitch ? tab.id : `${tab.id}:${tab.view.activeFilter}`}
+                      active={tab.id === activeTabId && tab.view.activeFilter !== "feeds"}
+                      onSubmit={handleAddItem}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -511,6 +558,7 @@ export default function Home() {
               ) : (
                 <ItemList
                   items={displayItems}
+                  scrollRef={scrollRef}
                   onTagClick={handleTagClick}
                   onUpdateTags={handleUpdateTags}
                   onDelete={handleDeleteItem}

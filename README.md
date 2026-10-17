@@ -46,6 +46,21 @@ Next.js embeds these values at build time. An already-installed unconfigured
 release must be replaced with a rebuilt installer; adding environment variables
 after installation cannot repair its JavaScript bundle.
 
+## Tabs
+
+Use the titlebar's **+** button to open a tab. Each tab keeps its view, search,
+tag filter, scroll position, and input draft. Tabs share the same library and
+background indexing. The tab list and navigation restore on refresh within the
+same window; unsaved drafts and attachments stay in memory only.
+
+- **Ctrl+Tab / Ctrl+Shift+Tab:** switch immediately to the next/previous tab
+  in titlebar order, wrapping at either end.
+- **Ctrl+T / Cmd+T:** open a new tab.
+- **Ctrl+W / Cmd+W:** close the current tab. Closing the last tab opens a fresh
+  tab and keeps Vaulty running.
+- Click a tab to select it; use its close button or middle-click to close it.
+  Focused tabs also support Left/Right, Home/End, and Delete.
+
 ## Desktop updates
 
 Installed Windows builds check published GitHub releases at startup, every four

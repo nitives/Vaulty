@@ -1,0 +1,11 @@
+.list {
+  position: relative;
+  width: 100%;
+  overflow-anchor: none;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}

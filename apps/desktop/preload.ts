@@ -5,6 +5,7 @@ import type {
 } from "./lib/storage";
 
 import type { UpdateStatusPayload } from "./lib/update-types";
+import type { TabShortcut } from "./lib/tab-shortcuts";
 
 type UpdateStatusListener = (status: UpdateStatusPayload) => void;
 
@@ -26,6 +27,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getVersion: () => ipcRenderer.invoke("app:version"),
   getName: () => ipcRenderer.invoke("app:name"),
   getPlatform: () => process.platform,
+  onTabShortcut: (callback: (shortcut: TabShortcut) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, shortcut: TabShortcut) => callback(shortcut);
+    ipcRenderer.on("tabs:shortcut", listener);
+    return () => ipcRenderer.removeListener("tabs:shortcut", listener);
+  },
   // Window controls
   minimizeWindow: () => ipcRenderer.invoke("window:minimize"),
   maximizeWindow: () => ipcRenderer.invoke("window:maximize"),
@@ -257,6 +263,7 @@ declare global {
         error?: string;
       }>;
       onNewPulseItem: (callback: (item: StoredPulseItem) => void) => () => void;
+      onTabShortcut: (callback: (shortcut: TabShortcut) => void) => () => void;
       // Auto updates
       checkForUpdates: () => Promise<
         | { ok: true; status: string; version?: string }
