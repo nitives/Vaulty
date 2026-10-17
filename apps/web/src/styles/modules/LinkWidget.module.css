@@ -68,7 +68,7 @@
   }
   & h2 {
     flex: none;
-    width: 100%;
+    width: 97.5%;
     font-weight: 700;
     font-size: 14px;
     line-height: 17px;
@@ -81,7 +81,7 @@
   }
   & p {
     flex: none;
-    width: 100%;
+    width: 95%;
     font-weight: 500;
     font-size: 12px;
     line-height: 14px;
@@ -93,4 +93,20 @@
     -webkit-line-clamp: 2;
     color: hsl(0, 0%, 50%);
   }
+}
+
+.linkIcon {
+  --linkIconSize: 12px;
+  --linkIconBottomOffset: 2px;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  bottom: 10px;
+  right: var(--linkIconSize);
+  font-size: var(--linkIconSize);
+  width: var(--linkIconSize);
+  height: var(--linkIconSize);
+  margin-bottom: var(--linkIconBottomOffset);
+  color: hsl(0, 0%, 50%);
 }

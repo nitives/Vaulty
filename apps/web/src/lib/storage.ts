@@ -48,6 +48,7 @@ export interface StoredItem {
 }
 
 export interface StoredFolder {
+  sidebarOrder?: number;
   id: string;
   name: string;
   createdAt: string;
@@ -56,6 +57,7 @@ export interface StoredFolder {
 }
 
 export interface StoredPage {
+  sidebarOrder?: number;
   id: string;
   folderId: string | null;
   name: string;
@@ -87,6 +89,7 @@ export interface StoredPulseItem {
 }
 
 export interface Folder {
+  sidebarOrder?: number;
   id: string;
   name: string;
   createdAt: Date;
@@ -95,6 +98,7 @@ export interface Folder {
 }
 
 export interface Page {
+  sidebarOrder?: number;
   id: string;
   folderId: string | null;
   name: string;
@@ -188,6 +192,33 @@ function removedIds<T extends { id: string }>(previous: T[], next: T[]): string[
 
 function queueSync(task: Promise<unknown>): void {
   task.catch((err) => console.error("Vaulty sync failed:", err));
+}
+
+// Keep sidebar writes and sync commits in order, including their IPC reads.
+let sidebarWrites: Promise<unknown> = Promise.resolve();
+function withSidebarWrite<T>(write: () => Promise<T>): Promise<T> {
+  const result = sidebarWrites.then(write);
+  sidebarWrites = result.catch(() => {});
+  return result;
+}
+
+function preserveConcurrentEdits<T extends { id: string }>(
+  before: T[],
+  synced: T[],
+  current: T[],
+): T[] {
+  const original = new Map(before.map((record) => [record.id, record]));
+  const latest = new Map(current.map((record) => [record.id, record]));
+  const merged = new Map(synced.map((record) => [record.id, record]));
+  for (const record of before) {
+    if (!latest.has(record.id)) merged.delete(record.id);
+  }
+  for (const record of current) {
+    if (JSON.stringify(record) !== JSON.stringify(original.get(record.id))) {
+      merged.set(record.id, record);
+    }
+  }
+  return [...merged.values()];
 }
 
 function queueDeletedRecords(
@@ -540,6 +571,7 @@ export async function updateItem(item: Item): Promise<void> {
 
 // Folders
 export async function loadFolders(): Promise<Folder[]> {
+  await sidebarWrites;
   const api = getElectronAPI();
   if (!api) {
     return readLocalStorageRecords<StoredFolder>(FOLDERS_STORAGE_KEY).map(
@@ -556,6 +588,10 @@ export async function loadFolders(): Promise<Folder[]> {
 }
 
 export async function saveFolders(folders: Folder[]): Promise<void> {
+  return withSidebarWrite(() => saveFoldersInOrder(folders));
+}
+
+async function saveFoldersInOrder(folders: Folder[]): Promise<void> {
   const api = getElectronAPI();
   const stored = folders.map((folder) => folderToStored(folder));
 
@@ -583,6 +619,7 @@ export async function saveFolders(folders: Folder[]): Promise<void> {
 
 // Pages
 export async function loadPages(): Promise<Page[]> {
+  await sidebarWrites;
   const api = getElectronAPI();
   if (!api) {
     return readLocalStorageRecords<StoredPage>(PAGES_STORAGE_KEY).map(
@@ -599,6 +636,10 @@ export async function loadPages(): Promise<Page[]> {
 }
 
 export async function savePages(pages: Page[]): Promise<void> {
+  return withSidebarWrite(() => savePagesInOrder(pages));
+}
+
+async function savePagesInOrder(pages: Page[]): Promise<void> {
   const api = getElectronAPI();
   const stored = pages.map((page) => pageToStored(page));
 
@@ -827,6 +868,17 @@ async function saveStoredSnapshotWithoutSync(
 export async function applyRemoteVaultRecords(
   remoteRows: VaultRecordRow[],
 ): Promise<SyncResult> {
+  const result = await withSidebarWrite(() =>
+    applyRemoteVaultRecordsInOrder(remoteRows),
+  );
+  const mediaErrors = await syncAssetsForItems(result.snapshot.items);
+  notifySyncComplete();
+  return { ...result, mediaErrors };
+}
+
+async function applyRemoteVaultRecordsInOrder(
+  remoteRows: VaultRecordRow[],
+): Promise<SyncResult> {
   const local = await loadStoredSnapshot();
   const items = mergeCollectionRecords("items", local.items, remoteRows);
   const folders = mergeCollectionRecords("folders", local.folders, remoteRows);
@@ -841,8 +893,6 @@ export async function applyRemoteVaultRecords(
   };
 
   await saveStoredSnapshotWithoutSync(snapshot);
-  const mediaErrors = await syncAssetsForItems(snapshot.items);
-  notifySyncComplete();
 
   return {
     success: true,
@@ -850,7 +900,6 @@ export async function applyRemoteVaultRecords(
     pulled: items.pulled + folders.pulled + pages.pulled + settings.pulled,
     deleted: items.deleted + folders.deleted + pages.deleted + settings.deleted,
     snapshot,
-    mediaErrors,
   };
 }
 
@@ -881,7 +930,7 @@ export async function initializeLiveVaultSync(): Promise<SyncResult> {
 }
 
 export async function syncVaultNow(): Promise<SyncResult> {
-  const local = await loadStoredSnapshot();
+  const local = await withSidebarWrite(loadStoredSnapshot);
 
   const result = await syncVaultSnapshot({
     items: local.items,
@@ -894,9 +943,28 @@ export async function syncVaultNow(): Promise<SyncResult> {
     return result;
   }
 
-  await saveStoredSnapshotWithoutSync(result.snapshot);
+  // The network request may finish after a reorder, rename, creation or deletion.
+  // Rebase those local changes instead of committing the snapshot captured earlier.
+  const snapshot = await withSidebarWrite(async () => {
+    const current = await loadStoredSnapshot();
+    const next = {
+      ...result.snapshot,
+      folders: preserveConcurrentEdits(
+        local.folders,
+        result.snapshot.folders,
+        current.folders,
+      ),
+      pages: preserveConcurrentEdits(
+        local.pages,
+        result.snapshot.pages,
+        current.pages,
+      ),
+    };
+    await saveStoredSnapshotWithoutSync(next);
+    return next;
+  });
 
-  const mediaErrors = await syncAssetsForItems(result.snapshot.items);
+  const mediaErrors = await syncAssetsForItems(snapshot.items);
   notifySyncComplete();
-  return { ...result, mediaErrors };
+  return { ...result, snapshot, mediaErrors };
 }

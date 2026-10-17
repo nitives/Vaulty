@@ -28,7 +28,7 @@
 
 ## Building and checking
 
-Use Node.js 20.19+ and `npm ci`. Run `npm run build:all`,
+Use Node.js 22.12+ (Node.js 24 recommended) and `npm ci`. Run `npm run build:all`,
 `npm run lint --workspace apps/web`, and `npm test` before packaging.
 `npm run check:billing` additionally requires Deno 2 and checks the Edge Functions
 with mocked Stripe/Supabase regression tests; it does not charge a card.
@@ -46,6 +46,12 @@ Next.js embeds these values at build time. An already-installed unconfigured
 release must be replaced with a rebuilt installer; adding environment variables
 after installation cannot repair its JavaScript bundle.
 
+## Sidebar ordering
+
+Pages and folders share a saved sidebar order. Drag to the insertion line to put
+a page before, between, or below folders. Drop onto a folder's row to move a page
+inside it; drag back to a root insertion line to move it out again.
+
 ## Tabs
 
 Use the titlebar's **+** button to open a tab. Each tab keeps its view, search,
@@ -62,6 +68,11 @@ same window; unsaved drafts and attachments stay in memory only.
   Focused tabs also support Left/Right, Home/End, and Delete.
 
 ## Desktop updates
+
+Vaulty uses Electron 44's native macOS window controls and follows the installed
+system's appearance, including the updated window controls on macOS 26 and later.
+There is no custom Liquid Glass backdrop. The existing transparency options and
+tint sliders remain available. This runtime requires macOS 13 or later.
 
 Installed Windows builds check published GitHub releases at startup, every four
 hours, after waking from sleep, and when connectivity returns. Updates download in

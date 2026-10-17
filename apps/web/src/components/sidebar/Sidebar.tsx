@@ -16,7 +16,14 @@ import {
   sfLink,
   sfWaveform,
 } from "@bradleyhodges/sfsymbols";
-import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useRef,
+  useCallback,
+  Fragment,
+} from "react";
 import { ContextMenu } from "../ui/ContextMenu";
 import {
   loadFolders,
@@ -35,6 +42,8 @@ import { SidebarPageButton } from "./SidebarPageButton";
 import {
   DndContext,
   closestCenter,
+  pointerWithin,
+  type CollisionDetection,
   DragEndEvent,
   PointerSensor,
   useSensor,
@@ -43,9 +52,10 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
-  arrayMove,
 } from "@dnd-kit/sortable";
 import sidebarStyles from "@/styles/modules/Sidebar.module.css";
+import { getSidebarEntries, moveSidebarEntry } from "@/lib/sidebar-order";
+import { SidebarDropZone } from "./SidebarDropZone";
 import { ViewSelector } from "./view/ViewSelector";
 
 interface SidebarProps {
@@ -68,6 +78,36 @@ const filters = [
 const EXPANDED_WIDTH = 250;
 const COLLAPSED_WIDTH = 0;
 
+const sidebarCollisionDetection: CollisionDetection = (args) => {
+  const active = args.active.data.current;
+  const parentId =
+    active?.type === "folder" ? (active.folder.parentFolderId ?? null) : null;
+  const droppableContainers = args.droppableContainers.filter((container) => {
+    if (container.id === args.active.id) return false;
+    const data = container.data.current;
+    if (active?.type === "page") return data?.type !== "folder";
+    if (active?.type === "folder") {
+      if (data?.type === "sidebar-insert") return data.parentId === parentId;
+      if (data?.type === "page")
+        return (data.page.folderId ?? null) === parentId;
+      if (data?.type === "folder")
+        return (data.folder.parentFolderId ?? null) === parentId;
+    }
+    return false;
+  });
+  const options = { ...args, droppableContainers };
+  const collisions = args.pointerCoordinates
+    ? pointerWithin(options)
+    : closestCenter(options);
+  // An insertion boundary wins over the neighboring folder's "move inside" area.
+  const insertion = collisions.find(
+    (collision) =>
+      droppableContainers.find((container) => container.id === collision.id)
+        ?.data.current?.type === "sidebar-insert",
+  );
+  return insertion ? [insertion] : collisions;
+};
+
 export function Sidebar({
   activeFilter,
   onFilterChange,
@@ -81,6 +121,7 @@ export function Sidebar({
   const [isLoading, setIsLoading] = useState(true);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
+  const sidebarEditVersion = useRef(0);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
     new Set(),
   );
@@ -147,6 +188,7 @@ export function Sidebar({
     }
 
     const newFolders = folders.filter((f) => !folderIdsToDelete.has(f.id));
+    sidebarEditVersion.current += 1;
     setFolders(newFolders);
     await saveFolders(newFolders);
 
@@ -168,6 +210,7 @@ export function Sidebar({
   const deletePage = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this page?")) return;
     const newPages = pages.filter((p) => p.id !== id);
+    sidebarEditVersion.current += 1;
     setPages(newPages);
     await savePages(newPages);
     if (activeFilter === `page:${id}`) {
@@ -183,6 +226,7 @@ export function Sidebar({
       return;
     }
 
+    sidebarEditVersion.current += 1;
     if (renamingTarget.type === "folder") {
       const newFolders = folders.map((f) =>
         f.id === renamingTarget.id ? { ...f, name } : f,
@@ -224,18 +268,28 @@ export function Sidebar({
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   }, [items]);
   useEffect(() => {
+    let loadVersion = 0;
+    let disposed = false;
     async function load() {
+      const requestVersion = ++loadVersion;
+      const editVersion = sidebarEditVersion.current;
       try {
         const [storedFolders, storedPages] = await Promise.all([
           loadFolders(),
           loadPages(),
         ]);
-        setFolders(storedFolders);
-        setPages(storedPages);
+        if (
+          !disposed &&
+          requestVersion === loadVersion &&
+          editVersion === sidebarEditVersion.current
+        ) {
+          setFolders(storedFolders);
+          setPages(storedPages);
+        }
       } catch (err) {
         console.error("Failed to load sidebar data:", err);
       } finally {
-        setIsLoading(false);
+        if (!disposed) setIsLoading(false);
       }
     }
     load();
@@ -245,6 +299,7 @@ export function Sidebar({
     };
     window.addEventListener(VAULTY_SYNC_COMPLETE_EVENT, handleSyncComplete);
     return () => {
+      disposed = true;
       window.removeEventListener(
         VAULTY_SYNC_COMPLETE_EVENT,
         handleSyncComplete,
@@ -311,9 +366,17 @@ export function Sidebar({
       createdAt: new Date(),
       parentFolderId,
     };
-    const newFolders = [...folders, newFolder];
-    setFolders(newFolders);
-    await saveFolders(newFolders);
+    const next = moveSidebarEntry(
+      [...folders, newFolder],
+      pages,
+      `folder:${newFolder.id}`,
+      parentFolderId,
+      null,
+    );
+    sidebarEditVersion.current += 1;
+    setFolders(next.folders);
+    setPages(next.pages);
+    await Promise.all([saveFolders(next.folders), savePages(next.pages)]);
   };
 
   const handleFolderInputKeyDown = (
@@ -351,9 +414,17 @@ export function Sidebar({
       folderId: targetFolderId,
       createdAt: new Date(),
     };
-    const newPages = [...pages, newPage];
-    setPages(newPages);
-    await savePages(newPages);
+    const next = moveSidebarEntry(
+      folders,
+      [...pages, newPage],
+      `page:${newPage.id}`,
+      targetFolderId,
+      null,
+    );
+    sidebarEditVersion.current += 1;
+    setFolders(next.folders);
+    setPages(next.pages);
+    await Promise.all([saveFolders(next.folders), savePages(next.pages)]);
   };
 
   const handlePageInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -371,94 +442,61 @@ export function Sidebar({
     }),
   );
 
-  // Build sortable IDs: root pages + root folders interleaved
-  const rootPages = useMemo(() => pages.filter((p) => !p.folderId), [pages]);
-  const rootFolders = useMemo(
-    () => folders.filter((folder) => !folder.parentFolderId),
-    [folders],
+  const rootEntries = useMemo(
+    () => getSidebarEntries(folders, pages, null),
+    [folders, pages],
   );
-  const sortableIds = useMemo(() => {
-    const ids: string[] = [];
-    rootPages.forEach((p) => ids.push(`page:${p.id}`));
-    rootFolders.forEach((f) => ids.push(`folder:${f.id}`));
-    return ids;
-  }, [rootPages, rootFolders]);
+  const sortableIds = rootEntries.map((entry) => entry.id);
 
   const handleDragEnd = useCallback(
     async (event: DragEndEvent) => {
       const { active, over } = event;
       if (!over || active.id === over.id) return;
-
       const activeData = active.data.current;
       const overData = over.data.current;
+      let parentId: string | null;
+      let beforeId: string | null;
 
-      // 1) Page dropped onto a folder drop zone → move page into that folder
-      if (activeData?.type === "page" && overData?.type === "folder-drop") {
-        const targetFolderId = overData.folderId as string;
-        const newPages = pages.map((p) =>
-          p.id === activeData.page.id ? { ...p, folderId: targetFolderId } : p,
+      if (overData?.type === "sidebar-insert") {
+        parentId = overData.parentId;
+        beforeId = overData.beforeId;
+      } else if (
+        activeData?.type === "page" &&
+        overData?.type === "folder-drop"
+      ) {
+        parentId = overData.folderId;
+        beforeId = null;
+        setExpandedFolders((previous) => new Set(previous).add(parentId!));
+      } else if (overData?.type === "page" || overData?.type === "folder") {
+        parentId =
+          overData.type === "page"
+            ? (overData.page.folderId ?? null)
+            : (overData.folder.parentFolderId ?? null);
+        const siblings = getSidebarEntries(folders, pages, parentId);
+        const activeIndex = siblings.findIndex(
+          (entry) => entry.id === active.id,
         );
-        setPages(newPages);
-        await savePages(newPages);
+        const overIndex = siblings.findIndex((entry) => entry.id === over.id);
+        beforeId =
+          activeIndex >= 0 && activeIndex < overIndex
+            ? (siblings[overIndex + 1]?.id ?? null)
+            : String(over.id);
+      } else {
         return;
       }
-
-      // 2) Root folder reordering
-      if (activeData?.type === "folder" && overData?.type === "folder") {
-        const oldIndex = rootFolders.findIndex(
-          (f) => f.id === activeData.folder.id,
-        );
-        const newIndex = rootFolders.findIndex(
-          (f) => f.id === overData.folder.id,
-        );
-        if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
-          const reorderedRoots = arrayMove(rootFolders, oldIndex, newIndex);
-          const nonRootFolders = folders.filter((f) => f.parentFolderId);
-          const newFolders = [...reorderedRoots, ...nonRootFolders];
-          setFolders(newFolders);
-          await saveFolders(newFolders);
-        }
-        return;
-      }
-
-      // 3) Page reordering (same container)
-      if (activeData?.type === "page" && overData?.type === "page") {
-        const activePage = activeData.page as Page;
-        const overPage = overData.page as Page;
-
-        // Same folder or both root
-        if (activePage.folderId === overPage.folderId) {
-          const containerPages = pages.filter(
-            (p) => p.folderId === activePage.folderId,
-          );
-          const oldIndex = containerPages.findIndex(
-            (p) => p.id === activePage.id,
-          );
-          const newIndex = containerPages.findIndex(
-            (p) => p.id === overPage.id,
-          );
-          if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
-            const reordered = arrayMove(containerPages, oldIndex, newIndex);
-            // Replace just the container segment in the full pages array
-            const otherPages = pages.filter(
-              (p) => p.folderId !== activePage.folderId,
-            );
-            const newPages = [...otherPages, ...reordered];
-            setPages(newPages);
-            await savePages(newPages);
-          }
-        } else {
-          // Cross-folder: move page to the target page's folder
-          const newPages = pages.map((p) =>
-            p.id === activePage.id ? { ...p, folderId: overPage.folderId } : p,
-          );
-          setPages(newPages);
-          await savePages(newPages);
-        }
-        return;
-      }
+      const next = moveSidebarEntry(
+        folders,
+        pages,
+        String(active.id),
+        parentId,
+        beforeId,
+      );
+      sidebarEditVersion.current += 1;
+      setFolders(next.folders);
+      setPages(next.pages);
+      await Promise.all([saveFolders(next.folders), savePages(next.pages)]);
     },
-    [folders, pages, rootFolders],
+    [folders, pages],
   );
 
   return (
@@ -522,7 +560,7 @@ export function Sidebar({
             // className="flex items-center justify-between px-2 py-2"
             className={clsx(sidebarStyles.folderHeader)}
           >
-            <h3 id="sidebar-folder-header-subtitle">Folders</h3>
+            <h3 id="sidebar-folder-header-subtitle">Library</h3>
             <div
               id="sidebar-folder-header-buttons"
               className={clsx(sidebarStyles.folderHeaderButtons)}
@@ -546,7 +584,7 @@ export function Sidebar({
 
           <DndContext
             sensors={sensors}
-            collisionDetection={closestCenter}
+            collisionDetection={sidebarCollisionDetection}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
@@ -600,78 +638,86 @@ export function Sidebar({
                   </div>
                 )}
 
-                {/* Pages without a folder */}
-                {rootPages.map((page) => (
-                  <SidebarPageButton
-                    key={page.id}
-                    page={page}
-                    activeFilter={activeFilter}
-                    onFilterChange={onFilterChange}
-                    onContextMenu={handleContextMenu}
-                    isRenaming={
-                      renamingTarget?.id === page.id &&
-                      renamingTarget?.type === "page"
-                    }
-                    renameValue={renameValue}
-                    onRenameChange={setRenameValue}
-                    onRenameCommit={handleRenameCommit}
-                    onRenameCancel={handleRenameCancel}
-                    onStartRename={handleStartRename}
-                  />
-                ))}
-
-                {/* Folders containing pages */}
-                {rootFolders.map((folder) => {
+                {rootEntries.map((entry) => {
+                  if (entry.type === "page") {
+                    const page = entry.page;
+                    return (
+                      <Fragment key={entry.id}>
+                        <SidebarDropZone parentId={null} beforeId={entry.id} />
+                        <SidebarPageButton
+                          key={page.id}
+                          page={page}
+                          activeFilter={activeFilter}
+                          onFilterChange={onFilterChange}
+                          onContextMenu={handleContextMenu}
+                          isRenaming={
+                            renamingTarget?.id === page.id &&
+                            renamingTarget?.type === "page"
+                          }
+                          renameValue={renameValue}
+                          onRenameChange={setRenameValue}
+                          onRenameCommit={handleRenameCommit}
+                          onRenameCancel={handleRenameCancel}
+                          onStartRename={handleStartRename}
+                        />
+                      </Fragment>
+                    );
+                  }
+                  const folder = entry.folder;
                   return (
-                    <SidebarFolder
-                      key={folder.id}
-                      folder={folder}
-                      pages={getPagesForFolder(folder.id)}
-                      childFolders={getChildFolders(folder.id)}
-                      getPagesForFolder={getPagesForFolder}
-                      getChildFolders={getChildFolders}
-                      depth={0}
-                      isSortable
-                      isFolderExpanded={isFolderExpanded}
-                      activeFilter={activeFilter}
-                      creatingPageFolderId={
-                        isCreatingPage && isCreatingPage !== "root"
-                          ? isCreatingPage
-                          : null
-                      }
-                      creatingFolderParentId={
-                        isCreatingFolder && isCreatingFolder !== "root"
-                          ? isCreatingFolder
-                          : null
-                      }
-                      newPageName={newPageName}
-                      newFolderName={newFolderName}
-                      pageInputRef={pageInputRef}
-                      folderInputRef={folderInputRef}
-                      onToggle={toggleFolder}
-                      onContextMenu={handleContextMenu}
-                      onStartCreateFolder={startCreateFolder}
-                      onStartCreatePage={startCreatePage}
-                      onFilterChange={onFilterChange}
-                      onCommitCreateFolder={commitCreateFolder}
-                      onCommitCreatePage={commitCreatePage}
-                      onFolderInputKeyDown={handleFolderInputKeyDown}
-                      onPageInputKeyDown={handlePageInputKeyDown}
-                      setNewFolderName={setNewFolderName}
-                      setNewPageName={setNewPageName}
-                      isRenaming={
-                        renamingTarget?.id === folder.id &&
-                        renamingTarget?.type === "folder"
-                      }
-                      renameValue={renameValue}
-                      onRenameChange={setRenameValue}
-                      onRenameCommit={handleRenameCommit}
-                      onRenameCancel={handleRenameCancel}
-                      renamingTarget={renamingTarget}
-                      onStartRename={handleStartRename}
-                    />
+                    <Fragment key={entry.id}>
+                      <SidebarDropZone parentId={null} beforeId={entry.id} />
+                      <SidebarFolder
+                        key={folder.id}
+                        folder={folder}
+                        pages={getPagesForFolder(folder.id)}
+                        childFolders={getChildFolders(folder.id)}
+                        getPagesForFolder={getPagesForFolder}
+                        getChildFolders={getChildFolders}
+                        depth={0}
+                        isSortable
+                        isFolderExpanded={isFolderExpanded}
+                        activeFilter={activeFilter}
+                        creatingPageFolderId={
+                          isCreatingPage && isCreatingPage !== "root"
+                            ? isCreatingPage
+                            : null
+                        }
+                        creatingFolderParentId={
+                          isCreatingFolder && isCreatingFolder !== "root"
+                            ? isCreatingFolder
+                            : null
+                        }
+                        newPageName={newPageName}
+                        newFolderName={newFolderName}
+                        pageInputRef={pageInputRef}
+                        folderInputRef={folderInputRef}
+                        onToggle={toggleFolder}
+                        onContextMenu={handleContextMenu}
+                        onStartCreateFolder={startCreateFolder}
+                        onStartCreatePage={startCreatePage}
+                        onFilterChange={onFilterChange}
+                        onCommitCreateFolder={commitCreateFolder}
+                        onCommitCreatePage={commitCreatePage}
+                        onFolderInputKeyDown={handleFolderInputKeyDown}
+                        onPageInputKeyDown={handlePageInputKeyDown}
+                        setNewFolderName={setNewFolderName}
+                        setNewPageName={setNewPageName}
+                        isRenaming={
+                          renamingTarget?.id === folder.id &&
+                          renamingTarget?.type === "folder"
+                        }
+                        renameValue={renameValue}
+                        onRenameChange={setRenameValue}
+                        onRenameCommit={handleRenameCommit}
+                        onRenameCancel={handleRenameCancel}
+                        renamingTarget={renamingTarget}
+                        onStartRename={handleStartRename}
+                      />
+                    </Fragment>
                   );
                 })}
+                <SidebarDropZone parentId={null} beforeId={null} />
               </div>
             </SortableContext>
           </DndContext>

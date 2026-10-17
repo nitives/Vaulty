@@ -47,6 +47,7 @@ export interface StoredItem {
 }
 
 export interface StoredFolder {
+  sidebarOrder?: number;
   id: string;
   name: string;
   createdAt: string;
@@ -55,6 +56,7 @@ export interface StoredFolder {
 }
 
 export interface StoredPage {
+  sidebarOrder?: number;
   id: string;
   folderId: string | null;
   name: string;
@@ -176,6 +178,8 @@ function normalizeFolder(raw: unknown): StoredFolder | null {
     createdAt: normalizedCreatedAt,
     updatedAt: asIsoDate(data.updatedAt) ?? normalizedCreatedAt,
     parentFolderId: parentFolderId === id ? null : parentFolderId,
+    ...(typeof data.sidebarOrder === "number" && Number.isFinite(data.sidebarOrder)
+      ? { sidebarOrder: data.sidebarOrder } : {}),
   };
 }
 

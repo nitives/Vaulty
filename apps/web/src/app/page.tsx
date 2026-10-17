@@ -25,6 +25,7 @@ import { useSettings } from "@/lib/settings";
 import { useThemeClasses } from "@/hooks/useThemeClasses";
 import { useItems } from "@/hooks/useItems";
 import { useVaultTabs } from "@/hooks/useVaultTabs";
+import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import type { Page } from "@/lib/storage";
 import { useFeed } from "@/hooks/useFeed";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
@@ -211,6 +212,7 @@ export default function Home() {
     },
     [updateScrollAffordances],
   );
+  const restoreScrollPosition = useScrollRestoration(scrollRef, setSectionScrollTop);
 
   const saveSectionScroll = useCallback((filter: string) => {
     const el = scrollRef.current;
@@ -277,7 +279,9 @@ export default function Home() {
     const savedTop = preserveSectionScroll && !positionChanged
       ? sectionScrollPositionsRef.current.get(`${activeTabId}:${activeFilter}`)
       : undefined;
-    setSectionScrollTop(typeof savedTop === "number" ? savedTop : getSectionStartScrollTop(el));
+    return restoreScrollPosition(
+      typeof savedTop === "number" ? () => savedTop : getSectionStartScrollTop,
+    );
   }, [
     activeFilter,
     activeTabId,
@@ -285,7 +289,7 @@ export default function Home() {
     inputBarPosition,
     isLoading,
     preserveSectionScroll,
-    setSectionScrollTop,
+    restoreScrollPosition,
   ]);
 
   // Ranked search results start with the best match, regardless of input position.
@@ -312,6 +316,8 @@ export default function Home() {
       observer.disconnect();
     };
   }, [
+    activeFilter,
+    activeTabId,
     activeTagFilter,
     browseFromBottom,
     getSectionStartScrollTop,
@@ -350,11 +356,13 @@ export default function Home() {
   }, [activeTabId, removeTab, saveTabScroll, setItemToDelete, setItemToMove]);
   useLayoutEffect(() => {
     if (previousTabId.current === activeTabId) return;
-    previousTabId.current = activeTabId;
     if (isLoading) return;
-    const el = scrollRef.current;
-    if (el) setSectionScrollTop(tabScrollPositions.current.get(activeTabId) ?? getSectionStartScrollTop(el));
-  }, [activeTabId, isLoading, getSectionStartScrollTop, setSectionScrollTop]);
+    previousTabId.current = activeTabId;
+    const savedTop = tabScrollPositions.current.get(activeTabId);
+    return restoreScrollPosition(
+      typeof savedTop === "number" ? () => savedTop : getSectionStartScrollTop,
+    );
+  }, [activeTabId, isLoading, getSectionStartScrollTop, restoreScrollPosition]);
 
   return (
     <div

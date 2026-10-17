@@ -14,6 +14,7 @@ electron_1.contextBridge.exposeInMainWorld("electronAPI", {
     getVersion: () => electron_1.ipcRenderer.invoke("app:version"),
     getName: () => electron_1.ipcRenderer.invoke("app:name"),
     getPlatform: () => process.platform,
+    getSystemVersion: () => process.getSystemVersion(),
     onTabShortcut: (callback) => {
         const listener = (_event, shortcut) => callback(shortcut);
         electron_1.ipcRenderer.on("tabs:shortcut", listener);

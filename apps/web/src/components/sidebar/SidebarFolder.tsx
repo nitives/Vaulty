@@ -3,7 +3,7 @@ import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { sfFolder, sfPlus } from "@bradleyhodges/sfsymbols";
 import clsx from "clsx";
 import { SidebarPageButton } from "./SidebarPageButton";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, Fragment } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
@@ -11,6 +11,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
+import { getSidebarEntries } from "@/lib/sidebar-order";
+import { SidebarDropZone } from "./SidebarDropZone";
 import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 
 interface SidebarFolderProps {
@@ -129,8 +131,7 @@ export function SidebarFolder({
     }
   }, [isRenaming]);
 
-  // Sortable IDs for nested pages
-  const pageIds = pages.map((p) => `page:${p.id}`);
+  const entries = getSidebarEntries(childFolders, pages, folder.id);
 
   return (
     <div
@@ -263,50 +264,8 @@ export function SidebarFolder({
             </div>
           )}
 
-          {childFolders.map((childFolder) => (
-            <SidebarFolder
-              key={childFolder.id}
-              folder={childFolder}
-              pages={getPagesForFolder(childFolder.id)}
-              childFolders={getChildFolders(childFolder.id)}
-              getPagesForFolder={getPagesForFolder}
-              getChildFolders={getChildFolders}
-              depth={depth + 1}
-              isSortable={false}
-              isFolderExpanded={isFolderExpanded}
-              activeFilter={activeFilter}
-              creatingPageFolderId={creatingPageFolderId}
-              creatingFolderParentId={creatingFolderParentId}
-              newPageName={newPageName}
-              newFolderName={newFolderName}
-              pageInputRef={pageInputRef}
-              folderInputRef={folderInputRef}
-              onToggle={onToggle}
-              onContextMenu={onContextMenu}
-              onStartCreateFolder={onStartCreateFolder}
-              onStartCreatePage={onStartCreatePage}
-              onFilterChange={onFilterChange}
-              onCommitCreateFolder={onCommitCreateFolder}
-              onCommitCreatePage={onCommitCreatePage}
-              onFolderInputKeyDown={onFolderInputKeyDown}
-              onPageInputKeyDown={onPageInputKeyDown}
-              setNewFolderName={setNewFolderName}
-              setNewPageName={setNewPageName}
-              isRenaming={
-                renamingTarget?.id === childFolder.id &&
-                renamingTarget?.type === "folder"
-              }
-              renameValue={renameValue}
-              onRenameChange={onRenameChange}
-              onRenameCommit={onRenameCommit}
-              onRenameCancel={onRenameCancel}
-              renamingTarget={renamingTarget}
-              onStartRename={onStartRename}
-            />
-          ))}
-
           <SortableContext
-            items={pageIds}
+            items={entries.map((entry) => entry.id)}
             strategy={verticalListSortingStrategy}
           >
             {isCreatingPageHere && (
@@ -324,33 +283,86 @@ export function SidebarFolder({
                 />
               </div>
             )}
-            {pages.length === 0 &&
-            childFolders.length === 0 &&
-            !isCreatingPageHere &&
-            !isCreatingFolderHere ? (
-              <p className="select-none px-2 py-1 text-xs text-black/30 dark:text-white/30 italic">
-                Empty
-              </p>
-            ) : (
-              pages.map((page) => (
-                <SidebarPageButton
-                  key={page.id}
-                  page={page}
-                  activeFilter={activeFilter}
-                  onFilterChange={onFilterChange}
-                  onContextMenu={onContextMenu}
-                  isRenaming={
-                    renamingTarget?.id === page.id &&
-                    renamingTarget?.type === "page"
-                  }
-                  renameValue={renameValue}
-                  onRenameChange={onRenameChange}
-                  onRenameCommit={onRenameCommit}
-                  onRenameCancel={onRenameCancel}
-                  onStartRename={onStartRename}
-                />
-              ))
-            )}
+
+            {entries.length === 0 &&
+              !isCreatingPageHere &&
+              !isCreatingFolderHere && (
+                <p className="select-none px-2 py-1 text-xs text-black/30 dark:text-white/30 italic">
+                  Empty
+                </p>
+              )}
+            {entries.map((entry) => {
+              if (entry.type === "folder") {
+                const childFolder = entry.folder;
+                return (
+                  <Fragment key={entry.id}>
+                    <SidebarDropZone parentId={folder.id} beforeId={entry.id} />
+                    <SidebarFolder
+                      key={childFolder.id}
+                      folder={childFolder}
+                      pages={getPagesForFolder(childFolder.id)}
+                      childFolders={getChildFolders(childFolder.id)}
+                      getPagesForFolder={getPagesForFolder}
+                      getChildFolders={getChildFolders}
+                      depth={depth + 1}
+                      isSortable={false}
+                      isFolderExpanded={isFolderExpanded}
+                      activeFilter={activeFilter}
+                      creatingPageFolderId={creatingPageFolderId}
+                      creatingFolderParentId={creatingFolderParentId}
+                      newPageName={newPageName}
+                      newFolderName={newFolderName}
+                      pageInputRef={pageInputRef}
+                      folderInputRef={folderInputRef}
+                      onToggle={onToggle}
+                      onContextMenu={onContextMenu}
+                      onStartCreateFolder={onStartCreateFolder}
+                      onStartCreatePage={onStartCreatePage}
+                      onFilterChange={onFilterChange}
+                      onCommitCreateFolder={onCommitCreateFolder}
+                      onCommitCreatePage={onCommitCreatePage}
+                      onFolderInputKeyDown={onFolderInputKeyDown}
+                      onPageInputKeyDown={onPageInputKeyDown}
+                      setNewFolderName={setNewFolderName}
+                      setNewPageName={setNewPageName}
+                      isRenaming={
+                        renamingTarget?.id === childFolder.id &&
+                        renamingTarget?.type === "folder"
+                      }
+                      renameValue={renameValue}
+                      onRenameChange={onRenameChange}
+                      onRenameCommit={onRenameCommit}
+                      onRenameCancel={onRenameCancel}
+                      renamingTarget={renamingTarget}
+                      onStartRename={onStartRename}
+                    />
+                  </Fragment>
+                );
+              }
+              const page = entry.page;
+              return (
+                <Fragment key={entry.id}>
+                  <SidebarDropZone parentId={folder.id} beforeId={entry.id} />
+                  <SidebarPageButton
+                    key={page.id}
+                    page={page}
+                    activeFilter={activeFilter}
+                    onFilterChange={onFilterChange}
+                    onContextMenu={onContextMenu}
+                    isRenaming={
+                      renamingTarget?.id === page.id &&
+                      renamingTarget?.type === "page"
+                    }
+                    renameValue={renameValue}
+                    onRenameChange={onRenameChange}
+                    onRenameCommit={onRenameCommit}
+                    onRenameCancel={onRenameCancel}
+                    onStartRename={onStartRename}
+                  />
+                </Fragment>
+              );
+            })}
+            <SidebarDropZone parentId={folder.id} beforeId={null} />
           </SortableContext>
         </div>
       )}

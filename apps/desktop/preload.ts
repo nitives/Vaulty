@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getVersion: () => ipcRenderer.invoke("app:version"),
   getName: () => ipcRenderer.invoke("app:name"),
   getPlatform: () => process.platform,
+  getSystemVersion: () => process.getSystemVersion(),
   onTabShortcut: (callback: (shortcut: TabShortcut) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, shortcut: TabShortcut) => callback(shortcut);
     ipcRenderer.on("tabs:shortcut", listener);
@@ -129,6 +130,7 @@ declare global {
       getVersion: () => Promise<string>;
       getName: () => Promise<string>;
       getPlatform: () => string;
+      getSystemVersion: () => string;
       minimizeWindow: () => Promise<void>;
       maximizeWindow: () => Promise<void>;
       closeWindow: () => Promise<void>;

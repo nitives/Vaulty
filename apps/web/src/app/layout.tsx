@@ -9,6 +9,16 @@ import "./globals.css";
 const SFPro = localFont({
   src: "../../public/fonts/SF-Pro.ttf",
   variable: "--font-sf-pro",
+  preload: false,
+  display: "swap",
+});
+
+const Inter = localFont({
+  src: "../../public/fonts/InterVariable.woff2",
+  variable: "--font-inter",
+  weight: "100 900",
+  preload: false,
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -22,6 +32,11 @@ export const metadata: Metadata = {
 // NOTE: This runs in <head> so it can only modify <html>, not <body>
 const themeScript = `
 (function() {
+  var platform = window.electronAPI?.getPlatform?.() ||
+    navigator.userAgentData?.platform || navigator.platform;
+  document.documentElement.setAttribute(
+    'data-platform', /^(darwin|mac)/i.test(platform) ? 'macos' : 'other'
+  );
   try {
     var stored = localStorage.getItem('vaulty-settings');
     if (stored) {
@@ -98,7 +113,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${SFPro.variable} antialiased`}
+        className={`${SFPro.variable} ${Inter.variable} antialiased`}
       >
         <AuthProvider>
           <LiveSyncProvider>

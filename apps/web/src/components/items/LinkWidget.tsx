@@ -69,9 +69,13 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
     (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
   );
   const description = isTwitterLink
-    ? rawDescription.replace(/(\(@[A-Za-z0-9_]+\))\s+on\s+(?:X|Twitter)$/i, "$1")
+    ? rawDescription.replace(
+        /(\(@[A-Za-z0-9_]+\))\s+on\s+(?:X|Twitter)$/i,
+        "$1",
+      )
     : rawDescription;
-  const hideTitle = isTwitterLink && (title === rawDescription || title === description);
+  const hideTitle =
+    isTwitterLink && (title === rawDescription || title === description);
   const cardContent = (
     <>
       {showImage && (
@@ -153,6 +157,9 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
         <h3>{getLinkSiteName(href, item.metadata?.siteName)}</h3>
         {!hideTitle && <h2>{title}</h2>}
         <p>{description}</p>
+        <span className={clsx(linkWidgetStyles.linkIcon)} aria-hidden="true">
+          ↗
+        </span>
       </div>
     </a>
   );

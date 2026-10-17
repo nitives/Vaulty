@@ -818,6 +818,22 @@ export function mergeCollectionRecords<T extends SyncRecordBase>(
       continue;
     }
 
+    // Older desktop folder loaders dropped sidebarOrder without changing the
+    // timestamp. Recover that missing metadata from an otherwise equal version.
+    const remoteOrder = row.payload?.sidebarOrder;
+    const localOrder = (local as SyncableRecord | undefined)?.sidebarOrder;
+    if (
+      local &&
+      (collection === "folders" || collection === "pages") &&
+      remoteUpdatedAt === localUpdatedAt &&
+      typeof remoteOrder === "number" && Number.isFinite(remoteOrder) &&
+      !(typeof localOrder === "number" && Number.isFinite(localOrder))
+    ) {
+      merged.set(row.record_id, { ...local, sidebarOrder: remoteOrder });
+      pulled += 1;
+      continue;
+    }
+
     if (!local || remoteUpdatedAt > localUpdatedAt) {
       const payload = row.payload ?? {};
 

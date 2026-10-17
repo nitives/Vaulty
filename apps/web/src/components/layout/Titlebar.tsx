@@ -39,6 +39,17 @@ function getIsMacServerSnapshot() {
   return false;
 }
 
+function getIsLiquidGlassSnapshot() {
+  const api = getElectronAPI();
+  if (api?.getPlatform?.() !== "darwin") return false;
+  const version = api.getSystemVersion?.();
+  return typeof version === "string" && Number(version.split(".")[0]) >= 26;
+}
+
+function getIsLiquidGlassServerSnapshot() {
+  return false;
+}
+
 // Shared styles for window control buttons
 const windowControlBase =
   "flex h-full w-12 items-center justify-center transition-colors text-neutral-900/75 dark:text-neutral-100";
@@ -111,15 +122,18 @@ export function Titlebar({
     return () => window.removeEventListener("resize", handleResize);
   }, [isElectron, updateMaximizedState]);
 
-  // Don't render titlebar in browser (non-Electron)
-  // if (!isElectron) {
-  //   return null;
-  // }
-
-  const macOSTrafficLightsWidth = {
-    classic: 58,
-    glass: 60,
-  };
+  const isLiquidGlass = useSyncExternalStore(
+    subscribe,
+    getIsLiquidGlassSnapshot,
+    getIsLiquidGlassServerSnapshot,
+  );
+  const macOSTrafficLightsWidth = isLiquidGlass
+    ? {
+        size: 66,
+      }
+    : {
+        size: 58,
+      };
 
   return (
     <header
@@ -142,7 +156,7 @@ export function Titlebar({
             WebkitAppRegion: "drag",
             // macOS traffic lights margin
             marginLeft: isMac
-              ? `calc(${macOSTrafficLightsWidth.classic}px + 16px)`
+              ? `calc(${macOSTrafficLightsWidth.size}px + 16px)`
               : "10px",
           } as React.CSSProperties
         }

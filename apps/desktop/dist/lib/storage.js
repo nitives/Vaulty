@@ -100,6 +100,8 @@ function normalizeFolder(raw) {
         createdAt: normalizedCreatedAt,
         updatedAt: asIsoDate(data.updatedAt) ?? normalizedCreatedAt,
         parentFolderId: parentFolderId === id ? null : parentFolderId,
+        ...(typeof data.sidebarOrder === "number" && Number.isFinite(data.sidebarOrder)
+            ? { sidebarOrder: data.sidebarOrder } : {}),
     };
 }
 function normalizePulseItem(raw) {
