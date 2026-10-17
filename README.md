@@ -46,6 +46,31 @@ Next.js embeds these values at build time. An already-installed unconfigured
 release must be replaced with a rebuilt installer; adding environment variables
 after installation cannot repair its JavaScript bundle.
 
+## Local image search
+
+Images are indexed in a background worker using quantized CLIP ViT-B/32. Search
+combines visual similarity with OCR, captions, and tags; exact text matches rank
+first. Grouped images match their most relevant member. Date, size, page, and tag
+filters apply to both visual and text results.
+
+Visual search and English OCR are enabled by default and can be disabled
+separately in Settings → Behavior → Image Processing. The first use downloads
+about 155 MB of CLIP weights plus OCR language data. Inference runs on the device;
+images and queries are not sent to an AI service. Executable OCR and ONNX runtimes
+are copied from installed dependencies into the web bundle by `predev`/`prebuild`.
+Embeddings and recognized text are cached in IndexedDB on each device, independently
+of synced item records. Existing images are indexed automatically; removed images
+are pruned from the index. Clearing browser storage rebuilds the index.
+
+Indexing processes one image at a time, reuses the OCR worker, and caps OCR's longest
+image edge at 2400 pixels. CLIP uses one CPU thread for compatibility without WebGPU.
+Search queries are debounced and take priority over the next image in the queue;
+workers are released after a minute of inactivity. Search shows indexing progress
+and a retry action when files or first-use downloads are unavailable. The visual
+similarity cutoff is a starting heuristic (0.22), not a calibrated confidence score;
+validate it against representative libraries before changing models or thresholds.
+OCR currently recognizes English and may miss small or stylized text.
+
 ## Billing deployment
 
 Deploy `create-checkout-session`, `customer-portal`, and `stripe-webhook` from

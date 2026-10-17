@@ -86,6 +86,8 @@ export default function Home() {
     itemToMove,
     setItemToMove,
     isProcessingImage,
+    imageSearchStatus,
+    retryImageSearch,
     handleAddItem,
     confirmDelete,
     handleDeleteItem,
@@ -103,6 +105,7 @@ export default function Home() {
     markSeen: markFeedItemSeen,
   } = useFeed();
   const inputBarPosition = settings.inputBarPosition ?? "bottom";
+  const browseFromBottom = inputBarPosition === "bottom" && !searchQuery.trim();
   const preserveSectionScroll = Boolean(
     settings.experiments?.["preserve-section-scroll"],
   );
@@ -163,17 +166,17 @@ export default function Home() {
 
   const getSectionStartScrollTop = useCallback(
     (el: HTMLDivElement) => {
-      if (inputBarPosition === "bottom") {
+      if (browseFromBottom) {
         return Math.max(0, el.scrollHeight - el.clientHeight);
       }
       return 0;
     },
-    [inputBarPosition],
+    [browseFromBottom],
   );
 
   const updateScrollAffordances = useCallback(
     (el: HTMLDivElement) => {
-      if (inputBarPosition === "bottom") {
+      if (browseFromBottom) {
         const distanceFromBottom =
           el.scrollHeight - el.scrollTop - el.clientHeight;
         stickToBottomRef.current = distanceFromBottom < 48;
@@ -182,7 +185,7 @@ export default function Home() {
         setShowScrollButton(el.scrollTop > 150);
       }
     },
-    [inputBarPosition],
+    [browseFromBottom],
   );
 
   const setSectionScrollTop = useCallback(
@@ -224,12 +227,12 @@ export default function Home() {
     const el = scrollRef.current;
     if (!el) return;
 
-    if (inputBarPosition === "bottom") {
+    if (browseFromBottom) {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     } else {
       el.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, [inputBarPosition]);
+  }, [browseFromBottom]);
 
   useEffect(() => {
     const previous = previousScrollStateRef.current;
@@ -281,9 +284,16 @@ export default function Home() {
     setSectionScrollTop,
   ]);
 
+  // Ranked search results start with the best match, regardless of input position.
+  useEffect(() => {
+    if (!searchQuery.trim()) return;
+    const frame = requestAnimationFrame(() => setSectionScrollTop(0));
+    return () => cancelAnimationFrame(frame);
+  }, [searchQuery, setSectionScrollTop]);
+
   // When the list changes in bottom mode, stay pinned only if the user was near bottom.
   useEffect(() => {
-    if (inputBarPosition !== "bottom") return;
+    if (!browseFromBottom) return;
     const el = scrollRef.current;
     if (!el) return;
     if (!stickToBottomRef.current) return;
@@ -297,6 +307,7 @@ export default function Home() {
     return () => cancelAnimationFrame(frame);
   }, [
     activeTagFilter,
+    browseFromBottom,
     getSectionStartScrollTop,
     inputBarPosition,
     isLoading,
@@ -394,6 +405,8 @@ export default function Home() {
                   searchQuery={searchQuery}
                   setSearchQuery={setSearchQuery}
                   onSearch={handleSearch}
+                  imageSearchStatus={imageSearchStatus}
+                  onRetryImageSearch={retryImageSearch}
                   onClose={() => {
                     setSearchVisible(false);
                     handleSearch("");
@@ -462,11 +475,11 @@ export default function Home() {
                     ? "bottom-[7rem]"
                     : "top-[7rem]",
                 )}
-                aria-label="Scroll to latest"
+                aria-label={searchQuery.trim() ? "Scroll to best matches" : "Scroll to latest"}
               >
                 <SFIcon
                   icon={
-                    settings.inputBarPosition === "bottom"
+                    browseFromBottom
                       ? sfArrowDown
                       : sfArrowUp
                   }

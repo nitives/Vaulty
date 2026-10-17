@@ -5,6 +5,7 @@ import type { DeleteItemOptions } from "@/components/items/ItemCard";
 import { generateId } from "@/lib/utils";
 import { parseSearchQuery } from "@/lib/search";
 import { useSettings } from "@/lib/settings";
+import { useImageSearch } from "@/hooks/useImageSearch";
 import { getElectronAPI } from "@/lib/electron";
 import { getVaultAssetRelativePath } from "@/lib/media";
 import { readAudioMetadata } from "@/lib/mediaImport";
@@ -57,7 +58,8 @@ export function useItems() {
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [itemToMove, setItemToMove] = useState<string | null>(null);
-  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const imageSearch = useImageSearch(items, isLoading, searchQuery, settings.useClipSearch ?? true, settings.useImageOcr ?? true);
+  const isProcessingImage = imageSearch.status.busy;
   const audioMetadataAttempts = useRef(new Set<string>());
 
   const refreshAudioMetadata = useCallback(async (sourceItems: Item[]) => {
@@ -413,47 +415,8 @@ export function useItems() {
 
       // Persist to storage
       await addStoredItem(newItem);
-
-      // Process image in the background without blocking the UI
-      if (imageData && type === "image") {
-        setIsProcessingImage(true);
-
-        // Use IIFE to run this concurrently without blocking handleAddItem's return
-        (async () => {
-          try {
-            const { processImage } = await import("@/lib/vision");
-            const visionResult = await processImage(
-              imageData,
-              settings.useFlorence ?? false,
-            );
-
-            if (visionResult.text || visionResult.labels.length > 0) {
-              const analyzedData = {
-                content: visionResult.text || "",
-                tags: visionResult.labels || [],
-              };
-
-              const updatedItem = { ...newItem, analyzed: analyzedData };
-
-              // Update state with analyzed metadata
-              setItems((prev) =>
-                prev.map((item) =>
-                  item.id === newItem.id ? updatedItem : item,
-                ),
-              );
-
-              // Update storage with analyzed metadata
-              await updateStoredItem(updatedItem);
-            }
-          } catch (e) {
-            console.error("Failed to process image:", e);
-          } finally {
-            setIsProcessingImage(false);
-          }
-        })();
-      }
     },
-    [activeFilter, settings.useFlorence],
+    [activeFilter],
   );
 
   const confirmDelete = useCallback(async () => {
@@ -559,6 +522,8 @@ export function useItems() {
   // Filter items based on active filter, search query, and tag filter
   const filteredItems = useMemo(() => {
     let result = items;
+    const keywordMatches = new Set<string>();
+    let cleanSearch = "";
 
     // Filter by type or page
     if (activeFilter.startsWith("page:")) {
@@ -589,6 +554,7 @@ export function useItems() {
       const { cleanQuery, startDate, endDate, sizeFilter } =
         parseSearchQuery(searchQuery);
       const lowerQuery = cleanQuery.toLowerCase();
+      cleanSearch = lowerQuery;
 
       result = result.filter((item) => {
         // Date filter
@@ -633,20 +599,31 @@ export function useItems() {
               tag.toLowerCase().includes(lowerQuery),
             ) ?? false;
 
-          return (
+          const matchesKeyword = !!(
             matchesContent ||
             matchesTags ||
             matchesAnalyzedContent ||
-            matchesAnalyzedTags
+            matchesAnalyzedTags ||
+            imageSearch.texts.get(item.id)?.includes(lowerQuery)
           );
+          if (matchesKeyword) keywordMatches.add(item.id);
+          return matchesKeyword || imageSearch.scores.has(item.id);
         }
 
         return true;
       });
     }
 
+    if (cleanSearch) {
+      result = [...result].sort((a, b) =>
+        Number(keywordMatches.has(b.id)) - Number(keywordMatches.has(a.id)) ||
+        (imageSearch.scores.get(b.id) ?? -1) - (imageSearch.scores.get(a.id) ?? -1),
+      );
+    }
     return result;
   }, [
+    imageSearch.scores,
+    imageSearch.texts,
     items,
     activeFilter,
     searchQuery,
@@ -656,13 +633,13 @@ export function useItems() {
 
   const displayItems = useMemo(() => {
     const pos = settings.inputBarPosition ?? "bottom";
-    if (pos === "bottom") {
+    if (pos === "bottom" && !searchQuery.trim()) {
       // oldest -> newest so newest is nearest the bottom input
       return [...filteredItems].reverse();
     }
     // top: newest -> oldest
     return filteredItems;
-  }, [filteredItems, settings.inputBarPosition]);
+  }, [filteredItems, settings.inputBarPosition, searchQuery]);
 
   return {
     items,
@@ -678,6 +655,8 @@ export function useItems() {
     itemToMove,
     setItemToMove,
     isProcessingImage,
+    imageSearchStatus: imageSearch.status,
+    retryImageSearch: imageSearch.retry,
     handleAddItem,
     confirmDelete,
     handleDeleteItem,

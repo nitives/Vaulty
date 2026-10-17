@@ -441,52 +441,7 @@ function AppearanceSection() {
 
 function BehaviorSection() {
   const { settings, update } = useSettings();
-  const [modelSize, setModelSize] = useState<number | null>(null);
   const [needsRestartForMotion, setNeedsRestartForMotion] = useState(false);
-
-  // Check if the Florence-2 model is currently installed in the browser's Cache API
-  useEffect(() => {
-    const checkModelCache = async () => {
-      try {
-        const cacheKeys = await caches.keys();
-        const hfCacheName = cacheKeys.find((k) =>
-          k.includes("transformers-cache"),
-        );
-        if (!hfCacheName) {
-          setModelSize(0);
-          return;
-        }
-
-        const cache = await caches.open(hfCacheName);
-        const requests = await cache.keys();
-        let totalBytes = 0;
-
-        for (const req of requests) {
-          // Only size up requests related to the model we use
-          if (req.url.includes("Florence-2")) {
-            const res = await cache.match(req);
-            if (res && res.headers.has("content-length")) {
-              totalBytes += parseInt(
-                res.headers.get("content-length") || "0",
-                10,
-              );
-            } else if (res) {
-              // Fallback if no content-length: clone and read Blob (slower but accurate)
-              const blob = await res.clone().blob();
-              totalBytes += blob.size;
-            }
-          }
-        }
-
-        setModelSize(totalBytes);
-      } catch (e) {
-        console.error("Failed to check model cache size:", e);
-        setModelSize(0);
-      }
-    };
-
-    checkModelCache();
-  }, [settings.useFlorence]); // Re-check when the user toggles it, as it downloads in the background
 
   return (
     <div className="space-y-7 pb-6">
@@ -631,59 +586,18 @@ function BehaviorSection() {
 
       <SettingsSection title="Image Processing">
         <SettingsRow
-          label="Florence Image Description"
-          description={`Use a highly-capable on-device vision model to generate rich descriptions for images (Approx ~200MB download). WARNING: This will significantly slow down the time it takes to process images. Turn off to use basic text detection.${modelSize ? ` Currently using ${(modelSize / 1024 / 1024).toFixed(1)} MB.` : ""}`}
+          label="Search images by content"
+          description="Find images by describing what's in them. CLIP runs locally and indexes images in the background. Requires a one-time download of about 155 MB, plus runtime files."
+          toggleOnRowClick
         >
-          <div className="flex items-center gap-3">
-            {modelSize !== null && modelSize > 0 && (
-              <Button
-                variant="base"
-                className="text-xs px-2 py-1 text-red-600 dark:text-red-400"
-                onClick={async () => {
-                  if (settings.useFlorence) update({ useFlorence: false });
-
-                  try {
-                    const keys = await caches.keys();
-                    const hfCache = keys.find((k) =>
-                      k.includes("transformers-cache"),
-                    );
-                    if (hfCache) {
-                      const cache = await caches.open(hfCache);
-                      const requests = await cache.keys();
-                      // Just delete the Florence-2 ones so we don't wipe other models if the user has them
-                      for (const req of requests) {
-                        if (req.url.includes("Florence-2")) {
-                          await cache.delete(req);
-                        }
-                      }
-                    }
-                    setModelSize(0);
-                    alert(
-                      "Florence successfully uninstalled from browser cache.",
-                    );
-                  } catch (e) {
-                    console.error("Failed to clear model cache:", e);
-                  }
-                }}
-              >
-                Uninstall Model
-              </Button>
-            )}
-
-            <Button
-              variant={settings.useFlorence ? "base" : "primary"}
-              className="text-xs px-2 py-1"
-              onClick={() => {
-                if (!settings.useFlorence) {
-                  update({ useFlorence: true });
-                } else {
-                  update({ useFlorence: false });
-                }
-              }}
-            >
-              {settings.useFlorence ? "Disable" : "Install & Enable"}
-            </Button>
-          </div>
+          <Toggle checked={settings.useClipSearch ?? true} onChange={(value) => update({ useClipSearch: value })} />
+        </SettingsRow>
+        <SettingsRow
+          label="Recognize text in images"
+          description="Make words in screenshots and photos searchable. English text recognition runs locally; language files download on first use."
+          toggleOnRowClick
+        >
+          <Toggle checked={settings.useImageOcr ?? true} onChange={(value) => update({ useImageOcr: value })} />
         </SettingsRow>
       </SettingsSection>
     </div>

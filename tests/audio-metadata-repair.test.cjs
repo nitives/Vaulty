@@ -53,6 +53,7 @@ function repairHarness(initialItems, { metadata = {}, failRead = false, parser, 
   const mocks = {
     react,
     '@/lib/utils': { generateId: () => 'new-track' },
+    '@/hooks/useImageSearch': { useImageSearch: () => ({ scores: new Map(), texts: new Map(), status: { busy: false }, retry() {} }) },
     '@/lib/search': {},
     '@/lib/settings': { useSettings: () => ({ settings: {} }) },
     '@/lib/electron': { getElectronAPI: () => desktop ? api : null },

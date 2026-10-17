@@ -39,6 +39,7 @@ function itemHook(confirmBeforeDelete = true) {
   const h = hooks(); const deleted = [];
   const module = load('apps/web/src/hooks/useItems.ts', {
     react: h.react,
+    '@/hooks/useImageSearch': { useImageSearch: () => ({ scores: new Map(), texts: new Map(), status: { busy: false }, retry() {} }) },
     '@/lib/settings': { useSettings: () => ({ settings: { confirmBeforeDelete } }) },
     '@/lib/storage': { deleteItem: async (id) => { deleted.push(id); } },
   });

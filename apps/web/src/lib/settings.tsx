@@ -56,7 +56,8 @@ export interface AppSettings {
   showImageSize?: boolean;
   showImageFileName?: boolean;
   persistInputBarStateOnSwitch?: boolean;
-  useFlorence?: boolean;
+  useClipSearch?: boolean;
+  useImageOcr?: boolean;
   sidebarTransparent?: boolean;
   vaultBackupFrequency?: VaultBackupFrequency;
   vaultBackupRetention?: VaultBackupRetention;
@@ -91,7 +92,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showImageSize: false,
   showImageFileName: false,
   persistInputBarStateOnSwitch: true,
-  useFlorence: false,
+  useClipSearch: true,
+  useImageOcr: true,
   sidebarTransparent: false,
   vaultBackupFrequency: "off",
   vaultBackupRetention: 5,

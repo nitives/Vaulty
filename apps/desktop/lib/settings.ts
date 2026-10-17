@@ -25,7 +25,8 @@ export interface AppSettings {
   showImageSize?: boolean;
   showImageFileName?: boolean;
   persistInputBarStateOnSwitch?: boolean;
-  useFlorence?: boolean;
+  useClipSearch?: boolean;
+  useImageOcr?: boolean;
   sidebarTransparent?: boolean;
   vaultyDataPath?: string;
   vaultBackupFrequency?: VaultBackupFrequency;
