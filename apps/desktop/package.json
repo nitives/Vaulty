@@ -70,7 +70,6 @@
     "nsis": {
       "oneClick": false,
       "artifactName": "${productName}-${version}.${ext}",
-      "include": "installer.nsh",
       "allowToChangeInstallationDirectory": true
     },
     "mac": {

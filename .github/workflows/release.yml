@@ -110,6 +110,20 @@ jobs:
       - build-macos
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install verification dependencies
+        run: npm ci --ignore-scripts --omit=dev --workspace apps/desktop
+
       - name: Download release artifacts
         uses: actions/download-artifact@v4
         with:
@@ -125,6 +139,7 @@ jobs:
           test -n "$(find release-assets -maxdepth 1 -type f -name '*-arm64.dmg' -print -quit)"
           test -f release-assets/latest.yml
           test -f release-assets/latest-mac.yml
+          node .github/verify-update-artifacts.mjs release-assets
           find release-assets -maxdepth 1 -type f -print | sort
 
       - name: Create or update draft release

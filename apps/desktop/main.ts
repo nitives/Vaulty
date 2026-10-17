@@ -351,8 +351,7 @@ function registerUpdateIpcHandlers(): void {
       return { ok: false, reason: "disabled-in-dev" };
     }
 
-    quitAndInstall();
-    return { ok: true };
+    return quitAndInstall();
   });
 
   ipcMain.handle("updates:status", () => getUpdateStatus());
@@ -375,8 +374,8 @@ app.whenReady().then(async () => {
   createTray();
   setupAutoUpdates(
     () => mainWindow,
-    () => {
-      isQuitting = true;
+    (quitting) => {
+      isQuitting = quitting;
     },
   );
   startLocalApi(() => mainWindow);
@@ -417,8 +416,8 @@ app.on("activate", async () => {
     createWindow();
     setupAutoUpdates(
       () => mainWindow,
-      () => {
-        isQuitting = true;
+      (quitting) => {
+        isQuitting = quitting;
       },
     );
     await loadApp();

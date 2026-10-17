@@ -295,8 +295,7 @@ function registerUpdateIpcHandlers() {
         if (!(0, updates_1.canCheckForUpdates)()) {
             return { ok: false, reason: "disabled-in-dev" };
         }
-        (0, updates_1.quitAndInstall)();
-        return { ok: true };
+        return (0, updates_1.quitAndInstall)();
     });
     electron_1.ipcMain.handle("updates:status", () => (0, updates_1.getUpdateStatus)());
 }
@@ -312,8 +311,8 @@ electron_1.app.whenReady().then(async () => {
     registerUpdateIpcHandlers();
     createWindow();
     createTray();
-    (0, updates_1.setupAutoUpdates)(() => mainWindow, () => {
-        isQuitting = true;
+    (0, updates_1.setupAutoUpdates)(() => mainWindow, (quitting) => {
+        isQuitting = quitting;
     });
     (0, api_1.startLocalApi)(() => mainWindow);
     // The local web server is required to render Vaulty, so it must not wait for
@@ -346,8 +345,8 @@ electron_1.app.on("window-all-closed", () => {
 electron_1.app.on("activate", async () => {
     if (electron_1.BrowserWindow.getAllWindows().length === 0) {
         createWindow();
-        (0, updates_1.setupAutoUpdates)(() => mainWindow, () => {
-            isQuitting = true;
+        (0, updates_1.setupAutoUpdates)(() => mainWindow, (quitting) => {
+            isQuitting = quitting;
         });
         await loadApp();
     }

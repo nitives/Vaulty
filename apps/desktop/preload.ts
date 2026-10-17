@@ -4,26 +4,7 @@ import type {
   StoredItem, StoredFolder, StoredPage, TrashedItem, StoredPulse, StoredPulseItem,
 } from "./lib/storage";
 
-type UpdateState =
-  | "idle"
-  | "checking"
-  | "update-available"
-  | "no-update"
-  | "downloading"
-  | "downloaded"
-  | "error"
-  | "disabled-in-dev";
-
-interface UpdateStatusPayload {
-  state: UpdateState;
-  currentVersion?: string;
-  availableVersion?: string;
-  percent?: number;
-  bytesPerSecond?: number;
-  transferred?: number;
-  total?: number;
-  message?: string;
-}
+import type { UpdateStatusPayload } from "./lib/update-types";
 
 type UpdateStatusListener = (status: UpdateStatusPayload) => void;
 

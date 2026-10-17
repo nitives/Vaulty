@@ -9,6 +9,7 @@ import {
   type VaultBackupRetention,
 } from "@/lib/settings";
 import { Toggle } from "./ui/Toggle";
+import { useUpdates, type UpdateStatusPayload } from "@/hooks/useUpdates";
 import { Select } from "./ui/Select";
 import { AccentColorPicker } from "./ui/AccentColorPicker";
 import { Slider } from "./ui/Slider";
@@ -1639,41 +1640,6 @@ function SyncSection() {
   );
 }
 
-type UpdateState =
-  | "idle"
-  | "checking"
-  | "update-available"
-  | "no-update"
-  | "downloading"
-  | "downloaded"
-  | "error"
-  | "disabled-in-dev";
-
-interface UpdateStatusPayload {
-  state: UpdateState;
-  currentVersion?: string;
-  availableVersion?: string;
-  percent?: number;
-  bytesPerSecond?: number;
-  transferred?: number;
-  total?: number;
-  message?: string;
-}
-
-const defaultUpdateStatus: UpdateStatusPayload = { state: "idle" };
-
-function formatUpdateError(error: unknown): string {
-  const msg = error instanceof Error ? error.message : String(error);
-  if (
-    msg.includes("Cannot parse releases feed") ||
-    msg.includes("HttpError: 406") ||
-    msg.includes("Method Not Allowed")
-  ) {
-    return "Unable to check for updates. Please ensure a production release exists.";
-  }
-  return msg;
-}
-
 function getUpdateStatusText(status: UpdateStatusPayload): string {
   switch (status.state) {
     case "idle":
@@ -1692,7 +1658,9 @@ function getUpdateStatusText(status: UpdateStatusPayload): string {
         ? `Downloading update... ${status.percent.toFixed(1)}%`
         : (status.message ?? "Downloading update...");
     case "downloaded":
-      return status.message ?? "Update downloaded. Restart to install.";
+      return "Update ready. Click Update Available to restart and install.";
+    case "installing":
+      return "Restarting to update…";
     case "disabled-in-dev":
       return (
         status.message ??
@@ -1707,109 +1675,19 @@ function getUpdateStatusText(status: UpdateStatusPayload): string {
 
 function AboutSection() {
   const [appVersion, setAppVersion] = useState("unknown");
-  const [updateStatus, setUpdateStatus] =
-    useState<UpdateStatusPayload>(defaultUpdateStatus);
+  const { status: updateStatus, actionBusy, check, install } = useUpdates();
 
   useEffect(() => {
-    const api = window.electronAPI;
-    if (!api) return;
-
-    let unsubscribe: (() => void) | undefined;
-
-    api
-      .getVersion()
-      .then((version: string) => setAppVersion(version))
-      .catch(() => setAppVersion("unknown"));
-
-    api
-      .getUpdateStatus()
-      .then((status: UpdateStatusPayload) => setUpdateStatus(status))
-      .catch(() => setUpdateStatus(defaultUpdateStatus));
-
-    // eslint-disable-next-line prefer-const
-    unsubscribe = api.onUpdateStatus((status: UpdateStatusPayload) => {
-      setUpdateStatus(status);
-    });
-
-    return () => unsubscribe?.();
+    void getElectronAPI()?.getVersion().then(setAppVersion).catch(() => setAppVersion("unknown"));
   }, []);
 
   const isChecking = updateStatus.state === "checking";
   const isDownloading = updateStatus.state === "downloading";
-  const isBusy = isChecking || isDownloading;
-  const canDownload = updateStatus.state === "update-available";
+  const isInstalling = updateStatus.state === "installing";
+  const isBusy = isChecking || isDownloading || isInstalling || actionBusy;
   const isDevDisabled = updateStatus.state === "disabled-in-dev";
-  const canRestart = updateStatus.state === "downloaded";
+  const canRestart = updateStatus.state === "downloaded" || isInstalling || (updateStatus.manualInstall && updateStatus.state === "update-available");
   const progress = Math.min(100, Math.max(0, updateStatus.percent ?? 0));
-
-  const handleCheckForUpdates = async () => {
-    try {
-      const result = await window.electronAPI?.checkForUpdates();
-      if (
-        result &&
-        !result.ok &&
-        "reason" in result &&
-        result.reason === "disabled-in-dev"
-      ) {
-        setUpdateStatus({
-          state: "disabled-in-dev",
-          message:
-            "Updates are disabled in dev mode. Package the app to test updates.",
-        });
-      }
-    } catch (error) {
-      setUpdateStatus({
-        state: "error",
-        message: formatUpdateError(error),
-      });
-    }
-  };
-
-  const handleDownloadUpdate = async () => {
-    try {
-      const result = await window.electronAPI?.downloadUpdate();
-      if (
-        result &&
-        !result.ok &&
-        "reason" in result &&
-        result.reason === "disabled-in-dev"
-      ) {
-        setUpdateStatus({
-          state: "disabled-in-dev",
-          message:
-            "Updates are disabled in dev mode. Package the app to test updates.",
-        });
-      }
-    } catch (error) {
-      setUpdateStatus({
-        state: "error",
-        message: formatUpdateError(error),
-      });
-    }
-  };
-
-  const handleInstallUpdate = async () => {
-    try {
-      const result = await window.electronAPI?.installUpdate();
-      if (
-        result &&
-        !result.ok &&
-        "reason" in result &&
-        result.reason === "disabled-in-dev"
-      ) {
-        setUpdateStatus({
-          state: "disabled-in-dev",
-          message:
-            "Updates are disabled in dev mode. Package the app to test updates.",
-        });
-      }
-    } catch (error) {
-      setUpdateStatus({
-        state: "error",
-        message: formatUpdateError(error),
-      });
-    }
-  };
 
   return (
     <div className="space-y-7 pb-6">
@@ -1826,7 +1704,7 @@ function AboutSection() {
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={handleCheckForUpdates}
+                onClick={() => { void check(); }}
                 disabled={isBusy || isDevDisabled}
                 className={clsx(
                   "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
@@ -1837,28 +1715,16 @@ function AboutSection() {
               >
                 Check for updates
               </button>
-              {canDownload && (
+              {canRestart && (
                 <button
-                  onClick={handleDownloadUpdate}
+                  onClick={() => { void install(); }}
                   disabled={isBusy || isDevDisabled}
                   className={clsx(
                     "rounded-lg bg-[var(--accent-600)] px-3 py-1.5 text-sm font-medium text-white transition-opacity",
                     "hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-100",
                   )}
                 >
-                  Download update
-                </button>
-              )}
-              {canRestart && (
-                <button
-                  onClick={handleInstallUpdate}
-                  disabled={isDevDisabled}
-                  className={clsx(
-                    "rounded-lg bg-[var(--accent-600)] px-3 py-1.5 text-sm font-medium text-white transition-opacity",
-                    "hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-100",
-                  )}
-                >
-                  Restart to update
+                  {isInstalling ? "Restarting…" : updateStatus.manualInstall ? "Download update" : "Update Available"}
                 </button>
               )}
             </div>
@@ -1867,6 +1733,11 @@ function AboutSection() {
           <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
             {getUpdateStatusText(updateStatus)}
           </p>
+          {updateStatus.state === "error" && (
+            <a href="https://github.com/nitives/Vaulty/releases/latest" target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-[var(--accent-600)] underline dark:text-[var(--accent-400)]">
+              Download the latest release
+            </a>
+          )}
 
           {isDownloading && (
             <div className="mt-3">

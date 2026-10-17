@@ -46,6 +46,33 @@ Next.js embeds these values at build time. An already-installed unconfigured
 release must be replaced with a rebuilt installer; adding environment variables
 after installation cannot repair its JavaScript bundle.
 
+## Desktop updates
+
+Installed Windows builds check published GitHub releases at startup, every four
+hours, after waking from sleep, and when connectivity returns. Updates download in
+the background. Once ready, **Update Available** appears in the titlebar; clicking
+it runs the NSIS update silently and restarts Vaulty. Closing to the tray does not
+block installation. The updater stops Vaulty's background server on shutdown and
+does not terminate unrelated Node processes.
+
+macOS builds remain unsigned and do not need an Apple Developer account. They
+check for new versions and show the same **Update Available** button, which opens
+the matching architecture's DMG download. The user installs it manually; the app
+does not quit or attempt an unsupported automatic replacement. Settings → About
+provides manual checks, download progress on Windows, and recovery links.
+
+Updates are disabled in development. Release tags must match both package
+versions and their lockfile entries. The release workflow verifies manifest
+versions, referenced artifacts, sizes, checksums, and both macOS architecture ZIPs
+before creating the draft release. Publish that draft to make the update visible
+to installed apps; draft releases are not an update feed.
+
+Before releasing updater changes, test an installed older Windows version against
+a newer published test release, including close-to-tray, restart, and an interrupted
+download. Mocked regression tests cannot exercise a real NSIS replacement. On
+macOS, verify that the correct DMG opens and the existing vault survives manual
+replacement.
+
 ## Local image search
 
 Images are indexed in a background worker using quantized CLIP ViT-B/32. Search

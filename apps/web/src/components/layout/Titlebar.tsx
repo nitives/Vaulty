@@ -14,6 +14,7 @@ import { useSettings } from "@/lib/settings";
 import { getElectronAPI } from "@/lib/electron";
 import { SidebarIcon } from "../sidebar/SidebarIcon";
 import { Spinner } from "../ui/Spinner";
+import { UpdateButton } from "./UpdateButton";
 
 // Subscribe to nothing - we just use this to detect if we're in the browser
 function subscribe() {
@@ -170,7 +171,10 @@ export function Titlebar({
       </div>
 
       {/* Window Controls (Windows/Linux only — macOS uses native traffic lights) */}
-      {!isMac && <TitlebarWindowControls isMaximized={isMaximized} />}
+      <div className="flex h-full items-center">
+        <UpdateButton isMac={isMac} />
+        {!isMac && <TitlebarWindowControls isMaximized={isMaximized} />}
+      </div>
     </header>
   );
 }
