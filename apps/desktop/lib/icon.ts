@@ -101,11 +101,13 @@ function getGenericIconCandidates(): string[] {
 
 export function getWindowIcon(theme?: string) {
   const resolvedTheme = resolveIconTheme(theme);
-  const iconPaths = Array.from(new Set([
-    ...getIconCandidates(resolvedTheme),
-    ...getIconCandidates(DEFAULT_ICON_THEME),
-    ...getGenericIconCandidates(),
-  ]));
+  const iconPaths = Array.from(
+    new Set([
+      ...getIconCandidates(resolvedTheme),
+      ...getIconCandidates(DEFAULT_ICON_THEME),
+      ...getGenericIconCandidates(),
+    ]),
+  );
 
   for (const iconPath of iconPaths) {
     const icon = nativeImage.createFromPath(iconPath);

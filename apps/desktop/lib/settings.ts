@@ -78,7 +78,9 @@ function withoutCustomCssContent(settings: AppSettings): AppSettings {
 export function loadSettings(): AppSettings {
   const settings = readSettingsFile();
   const legacyCustomCss =
-    typeof settings.customCSSContent === "string" ? settings.customCSSContent : "";
+    typeof settings.customCSSContent === "string"
+      ? settings.customCSSContent
+      : "";
   const customCssContent = readCustomCssContent() || legacyCustomCss;
 
   if (legacyCustomCss && !readCustomCssContent()) {

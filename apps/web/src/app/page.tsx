@@ -65,14 +65,25 @@ export default function Home() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const tabState = useVaultTabs();
-  const { activeId: activeTabId, activate: activateTab, add: createTab, close: removeTab, reconcilePages } = tabState;
+  const {
+    activeId: activeTabId,
+    activate: activateTab,
+    add: createTab,
+    close: removeTab,
+    reconcilePages,
+  } = tabState;
   const searchVisible = tabState.active.view.searchVisible;
   const setSearchVisible = tabState.setSearchVisible;
   const [pageNames, setPageNames] = useState<Record<string, string>>({});
-  const onPagesChange = useCallback((pages: Page[]) => {
-    setPageNames(Object.fromEntries(pages.map((page) => [page.id, page.name])));
-    reconcilePages(pages.map((page) => page.id));
-  }, [reconcilePages]);
+  const onPagesChange = useCallback(
+    (pages: Page[]) => {
+      setPageNames(
+        Object.fromEntries(pages.map((page) => [page.id, page.name])),
+      );
+      reconcilePages(pages.map((page) => page.id));
+    },
+    [reconcilePages],
+  );
   const tabScrollPositions = useRef(new Map<string, number>());
   const previousTabId = useRef(activeTabId);
   const [showScrollButton, setShowScrollButton] = useState(false);
@@ -118,7 +129,7 @@ export default function Home() {
     markSeen: markFeedItemSeen,
   } = useFeed();
   const inputBarPosition = settings.inputBarPosition ?? "bottom";
-  const browseFromBottom = inputBarPosition === "bottom" && !searchQuery.trim();
+  const browseFromBottom = inputBarPosition === "bottom";
   const preserveSectionScroll = Boolean(
     settings.experiments?.["preserve-section-scroll"],
   );
@@ -128,6 +139,7 @@ export default function Home() {
   const sectionScrollPositionsRef = useRef<Map<string, number>>(new Map());
   const previousScrollStateRef = useRef({
     activeFilter,
+    searchQuery,
     inputBarPosition,
     isLoading,
     preserveSectionScroll,
@@ -212,17 +224,29 @@ export default function Home() {
     },
     [updateScrollAffordances],
   );
-  const restoreScrollPosition = useScrollRestoration(scrollRef, setSectionScrollTop);
+  const restoreScrollPosition = useScrollRestoration(
+    scrollRef,
+    setSectionScrollTop,
+  );
 
-  const saveSectionScroll = useCallback((filter: string) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    sectionScrollPositionsRef.current.set(`${activeTabId}:${filter}`, el.scrollTop);
-  }, [activeTabId]);
+  const saveSectionScroll = useCallback(
+    (filter: string) => {
+      const el = scrollRef.current;
+      if (!el) return;
+      sectionScrollPositionsRef.current.set(
+        `${activeTabId}:${filter}`,
+        el.scrollTop,
+      );
+    },
+    [activeTabId],
+  );
 
   const handleFilterChange = useCallback(
     (nextFilter: string) => {
-      if (nextFilter === activeFilter) { setActiveFilter(nextFilter); return; }
+      if (nextFilter === activeFilter) {
+        setActiveFilter(nextFilter);
+        return;
+      }
       saveSectionScroll(activeFilter);
       setActiveFilter(nextFilter);
     },
@@ -233,7 +257,10 @@ export default function Home() {
     const el = scrollRef.current;
     if (!el) return;
 
-    sectionScrollPositionsRef.current.set(`${activeTabId}:${activeFilter}`, el.scrollTop);
+    sectionScrollPositionsRef.current.set(
+      `${activeTabId}:${activeFilter}`,
+      el.scrollTop,
+    );
     updateScrollAffordances(el);
   }, [activeFilter, activeTabId, updateScrollAffordances]);
 
@@ -251,6 +278,7 @@ export default function Home() {
   useLayoutEffect(() => {
     const previous = previousScrollStateRef.current;
     const filterChanged = previous.activeFilter !== activeFilter;
+    const queryChanged = previous.searchQuery !== searchQuery;
     const positionChanged = previous.inputBarPosition !== inputBarPosition;
     const justLoaded = previous.isLoading && !isLoading;
     const preserveTurnedOff =
@@ -262,6 +290,7 @@ export default function Home() {
 
     previousScrollStateRef.current = {
       activeFilter,
+      searchQuery,
       inputBarPosition,
       isLoading,
       preserveSectionScroll,
@@ -269,16 +298,23 @@ export default function Home() {
 
     if (
       isLoading ||
-      (!filterChanged && !positionChanged && !justLoaded && !preserveTurnedOff)
+      (!filterChanged &&
+        !queryChanged &&
+        !positionChanged &&
+        !justLoaded &&
+        !preserveTurnedOff)
     ) {
       return;
     }
 
     const el = scrollRef.current;
     if (!el) return;
-    const savedTop = preserveSectionScroll && !positionChanged
-      ? sectionScrollPositionsRef.current.get(`${activeTabId}:${activeFilter}`)
-      : undefined;
+    const savedTop =
+      preserveSectionScroll && !positionChanged && !queryChanged
+        ? sectionScrollPositionsRef.current.get(
+            `${activeTabId}:${activeFilter}`,
+          )
+        : undefined;
     return restoreScrollPosition(
       typeof savedTop === "number" ? () => savedTop : getSectionStartScrollTop,
     );
@@ -290,14 +326,8 @@ export default function Home() {
     isLoading,
     preserveSectionScroll,
     restoreScrollPosition,
+    searchQuery,
   ]);
-
-  // Ranked search results start with the best match, regardless of input position.
-  useEffect(() => {
-    if (!searchQuery.trim()) return;
-    const frame = requestAnimationFrame(() => setSectionScrollTop(0));
-    return () => cancelAnimationFrame(frame);
-  }, [searchQuery, setSectionScrollTop]);
 
   // When the list changes in bottom mode, stay pinned only if the user was near bottom.
   useEffect(() => {
@@ -305,7 +335,8 @@ export default function Home() {
     const el = scrollRef.current;
     if (!el) return;
     const pinToBottom = () => {
-      if (stickToBottomRef.current) setSectionScrollTop(getSectionStartScrollTop(el));
+      if (stickToBottomRef.current)
+        setSectionScrollTop(getSectionStartScrollTop(el));
     };
     const frame = requestAnimationFrame(pinToBottom);
     const observer = new ResizeObserver(pinToBottom);
@@ -329,31 +360,38 @@ export default function Home() {
   ]);
 
   const saveTabScroll = useCallback(() => {
-    if (scrollRef.current) tabScrollPositions.current.set(activeTabId, scrollRef.current.scrollTop);
+    if (scrollRef.current)
+      tabScrollPositions.current.set(activeTabId, scrollRef.current.scrollTop);
     stickToBottomRef.current = false;
   }, [activeTabId]);
-  const selectTab = useCallback((id: string) => {
-    if (id === activeTabId) return;
-    saveTabScroll();
-    setItemToDelete(null);
-    setItemToMove(null);
-    activateTab(id);
-  }, [activeTabId, activateTab, saveTabScroll, setItemToDelete, setItemToMove]);
+  const selectTab = useCallback(
+    (id: string) => {
+      if (id === activeTabId) return;
+      saveTabScroll();
+      setItemToDelete(null);
+      setItemToMove(null);
+      activateTab(id);
+    },
+    [activeTabId, activateTab, saveTabScroll, setItemToDelete, setItemToMove],
+  );
   const addTab = useCallback(() => {
     saveTabScroll();
     setItemToDelete(null);
     setItemToMove(null);
     createTab();
   }, [saveTabScroll, createTab, setItemToDelete, setItemToMove]);
-  const closeTab = useCallback((id: string) => {
-    if (id === activeTabId) {
-      saveTabScroll();
-      setItemToDelete(null);
-      setItemToMove(null);
-    }
-    tabScrollPositions.current.delete(id);
-    removeTab(id);
-  }, [activeTabId, removeTab, saveTabScroll, setItemToDelete, setItemToMove]);
+  const closeTab = useCallback(
+    (id: string) => {
+      if (id === activeTabId) {
+        saveTabScroll();
+        setItemToDelete(null);
+        setItemToMove(null);
+      }
+      tabScrollPositions.current.delete(id);
+      removeTab(id);
+    },
+    [activeTabId, removeTab, saveTabScroll, setItemToDelete, setItemToMove],
+  );
   useLayoutEffect(() => {
     if (previousTabId.current === activeTabId) return;
     if (isLoading) return;
@@ -376,7 +414,14 @@ export default function Home() {
         onOpenSettings={() => setSettingsOpen(true)}
         onToggleSearch={toggleSearch}
         isProcessing={isProcessingImage}
-        tabControls={{ tabs: tabState.tabs, activeId: activeTabId, pageNames, onSelect: selectTab, onAdd: addTab, onClose: closeTab }}
+        tabControls={{
+          tabs: tabState.tabs,
+          activeId: activeTabId,
+          pageNames,
+          onSelect: selectTab,
+          onAdd: addTab,
+          onClose: closeTab,
+        }}
       />
 
       {/* Settings Modal */}
@@ -475,7 +520,7 @@ export default function Home() {
           </div>
 
           {/* Unified Input Bar */}
-          {(
+          {
             <div
               className={clsx(
                 "z-10 transition-all duration-300",
@@ -492,22 +537,28 @@ export default function Home() {
                   settings.inputBarPosition === "top"
                     ? "max-w-4xl"
                     : "pointer-events-auto",
-                  activeFilter === "feeds" &&
-                    "pointer-events-none",
+                  activeFilter === "feeds" && "pointer-events-none",
                 )}
               >
                 {tabState.tabs.map((tab) => (
                   <div key={tab.id} hidden={tab.id !== activeTabId}>
                     <InputBar
-                      key={persistInputBarStateOnSwitch ? tab.id : `${tab.id}:${tab.view.activeFilter}`}
-                      active={tab.id === activeTabId && tab.view.activeFilter !== "feeds"}
+                      key={
+                        persistInputBarStateOnSwitch
+                          ? tab.id
+                          : `${tab.id}:${tab.view.activeFilter}`
+                      }
+                      active={
+                        tab.id === activeTabId &&
+                        tab.view.activeFilter !== "feeds"
+                      }
                       onSubmit={handleAddItem}
                     />
                   </div>
                 ))}
               </div>
             </div>
-          )}
+          }
 
           {/* Scroll Back Button */}
           <AnimatePresence>
@@ -527,14 +578,14 @@ export default function Home() {
                     ? "bottom-[7rem]"
                     : "top-[7rem]",
                 )}
-                aria-label={searchQuery.trim() ? "Scroll to best matches" : "Scroll to latest"}
+                aria-label={
+                  searchQuery.trim()
+                    ? "Scroll to best matches"
+                    : "Scroll to latest"
+                }
               >
                 <SFIcon
-                  icon={
-                    browseFromBottom
-                      ? sfArrowDown
-                      : sfArrowUp
-                  }
+                  icon={browseFromBottom ? sfArrowDown : sfArrowUp}
                   size={12}
                 />
               </motion.button>

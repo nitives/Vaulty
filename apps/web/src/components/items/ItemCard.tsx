@@ -158,7 +158,8 @@ export function ItemCard({
   const [isShiftHeld, setIsShiftHeld] = useState(false);
   useEffect(() => {
     if (!isHovered) return;
-    const updateShift = (event: KeyboardEvent) => setIsShiftHeld(event.shiftKey);
+    const updateShift = (event: KeyboardEvent) =>
+      setIsShiftHeld(event.shiftKey);
     const clearShift = () => setIsShiftHeld(false);
     const handleVisibility = () => {
       if (document.hidden) clearShift();

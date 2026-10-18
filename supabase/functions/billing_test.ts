@@ -73,12 +73,15 @@ async function withBackend(
     }
     if (url.pathname === "/v1/billing_portal/sessions") {
       return failPortal
-        ? json({
-          error: {
-            message: "Portal unavailable",
-            type: "invalid_request_error",
-          },
-        }, 400)
+        ? json(
+            {
+              error: {
+                message: "Portal unavailable",
+                type: "invalid_request_error",
+              },
+            },
+            400,
+          )
         : json({ url: "https://billing.stripe.com/test" });
     }
     if (url.pathname === "/v1/checkout/sessions/cs_test") {
@@ -100,10 +103,12 @@ async function withBackend(
         status: "active",
         metadata: { plan: "sync_monthly", supabase_user_id: "user_1" },
         items: {
-          data: [{
-            price: { id: "price_monthly" },
-            current_period_end: 2000000000,
-          }],
+          data: [
+            {
+              price: { id: "price_monthly" },
+              current_period_end: 2000000000,
+            },
+          ],
         },
       });
     }
@@ -120,33 +125,37 @@ async function withBackend(
   }
 }
 
-Deno.test("checkout rejects malformed and unknown plans instead of charging monthly", async () => {
-  assert(
-    parseBillingPlan({ plan: "sync_yearly" }) === "sync_yearly",
-    "valid plan rejected",
-  );
-  for (const body of [null, {}, { plan: "typo" }, { plan: 1 }]) {
-    const response = await checkout(request(body));
-    assert(response.status === 400, "invalid plan accepted");
-  }
-});
-
-Deno.test("checkout and portal return Stripe URLs for an authenticated user", () =>
-  withBackend(async () => {
-    for (
-      const [handler, body] of [[checkout, { plan: "sync_monthly" }], [
-        portal,
-        {},
-      ]] as const
-    ) {
-      const response = await handler(request(body));
-      assert(response.status === 200, await response.clone().text());
-      assert(
-        (await response.json()).url.startsWith("https://"),
-        "Missing Stripe URL",
-      );
+Deno.test(
+  "checkout rejects malformed and unknown plans instead of charging monthly",
+  async () => {
+    assert(
+      parseBillingPlan({ plan: "sync_yearly" }) === "sync_yearly",
+      "valid plan rejected",
+    );
+    for (const body of [null, {}, { plan: "typo" }, { plan: 1 }]) {
+      const response = await checkout(request(body));
+      assert(response.status === 400, "invalid plan accepted");
     }
-  }));
+  },
+);
+
+Deno.test(
+  "checkout and portal return Stripe URLs for an authenticated user",
+  () =>
+    withBackend(async () => {
+      for (const [handler, body] of [
+        [checkout, { plan: "sync_monthly" }],
+        [portal, {}],
+      ] as const) {
+        const response = await handler(request(body));
+        assert(response.status === 200, await response.clone().text());
+        assert(
+          (await response.json()).url.startsWith("https://"),
+          "Missing Stripe URL",
+        );
+      }
+    }),
+);
 
 Deno.test("portal failures return readable JSON with CORS headers", () =>
   withBackend(async () => {
@@ -160,7 +169,8 @@ Deno.test("portal failures return readable JSON with CORS headers", () =>
       (await response.json()).error.includes("Portal unavailable"),
       "Missing error",
     );
-  }, true));
+  }, true),
+);
 
 async function signedEvent(type: string, id: string) {
   const stripe = new Stripe("sk_test_example");
@@ -192,19 +202,23 @@ Deno.test("delayed successful payments grant supporter access", () =>
       "Payment not fulfilled",
     );
     assert(writes[0].user_id === "user_1", "Wrong entitlement owner");
-  }));
+  }),
+);
 
-Deno.test("subscription expiry uses current Stripe subscription-item period", () =>
-  withBackend(async (writes) => {
-    const response = await webhook(
-      await signedEvent("customer.subscription.updated", "sub_test"),
-    );
-    assert(response.status === 200, await response.clone().text());
-    assert(
-      writes[0]?.active_until === new Date(2000000000 * 1000).toISOString(),
-      "Missing expiry",
-    );
-  }));
+Deno.test(
+  "subscription expiry uses current Stripe subscription-item period",
+  () =>
+    withBackend(async (writes) => {
+      const response = await webhook(
+        await signedEvent("customer.subscription.updated", "sub_test"),
+      );
+      assert(response.status === 200, await response.clone().text());
+      assert(
+        writes[0]?.active_until === new Date(2000000000 * 1000).toISOString(),
+        "Missing expiry",
+      );
+    }),
+);
 
 Deno.test("unsigned webhooks never write entitlements", () =>
   withBackend(async (writes) => {
@@ -213,7 +227,8 @@ Deno.test("unsigned webhooks never write entitlements", () =>
       response.status === 400 && writes.length === 0,
       "Unsigned event accepted",
     );
-  }));
+  }),
+);
 
 Deno.test("unpaid checkout does not grant access", () =>
   withBackend(
@@ -228,22 +243,26 @@ Deno.test("unpaid checkout does not grant access", () =>
     },
     false,
     "unpaid",
-  ));
+  ),
+);
 
-Deno.test("fully discounted checkout grants access without requiring a charge", () =>
-  withBackend(
-    async (writes) => {
-      const response = await webhook(
-        await signedEvent("checkout.session.completed", "cs_test"),
-      );
-      assert(
-        response.status === 200 && writes[0]?.status === "active",
-        "Free checkout not fulfilled",
-      );
-    },
-    false,
-    "no_payment_required",
-  ));
+Deno.test(
+  "fully discounted checkout grants access without requiring a charge",
+  () =>
+    withBackend(
+      async (writes) => {
+        const response = await webhook(
+          await signedEvent("checkout.session.completed", "cs_test"),
+        );
+        assert(
+          response.status === 200 && writes[0]?.status === "active",
+          "Free checkout not fulfilled",
+        );
+      },
+      false,
+      "no_payment_required",
+    ),
+);
 
 Deno.test("checkout and portal require authorization", () =>
   withBackend(async () => {
@@ -256,4 +275,5 @@ Deno.test("checkout and portal require authorization", () =>
       );
       assert(response.status === 401, "Unsigned billing request accepted");
     }
-  }));
+  }),
+);

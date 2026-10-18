@@ -1,13 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import clsx from "clsx";
-import {
-  useState,
-  useRef,
-  useCallback,
-  useEffect,
-  KeyboardEvent,
-} from "react";
+import { useState, useRef, useCallback, useEffect, KeyboardEvent } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import {
@@ -20,7 +14,11 @@ import {
   sfTextQuote,
   sfXmark,
 } from "@bradleyhodges/sfsymbols";
-import { importMediaFile, isAudioFile, type ImportedMediaFile } from "@/lib/mediaImport";
+import {
+  importMediaFile,
+  isAudioFile,
+  type ImportedMediaFile,
+} from "@/lib/mediaImport";
 import { AudioPreview } from "../items/AudioWidget";
 
 interface InputBarProps {
@@ -167,11 +165,14 @@ export function InputBar({ onSubmit, active = true }: InputBarProps) {
       setMediaItems((prev) => [...prev, { id: itemId, ...imported }]);
       setShowTagInput(true);
       setTimeout(() => {
-        if (tagInputRef.current?.getClientRects().length) tagInputRef.current.focus();
+        if (tagInputRef.current?.getClientRects().length)
+          tagInputRef.current.focus();
       }, 0);
     } catch (error) {
       console.error("Failed to import media file:", error);
-      setImportError(`Could not read ${file.name || "this file"}. Try adding it again.`);
+      setImportError(
+        `Could not read ${file.name || "this file"}. Try adding it again.`,
+      );
     } finally {
       pendingImportsRef.current -= 1;
       setPendingFileCount((count) => count - 1);
@@ -320,7 +321,8 @@ export function InputBar({ onSubmit, active = true }: InputBarProps) {
         } else {
           setShowTagInput(true);
           setTimeout(() => {
-            if (tagInputRef.current?.getClientRects().length) tagInputRef.current.focus();
+            if (tagInputRef.current?.getClientRects().length)
+              tagInputRef.current.focus();
           }, 0);
         }
       }
@@ -589,12 +591,19 @@ export function InputBar({ onSubmit, active = true }: InputBarProps) {
         suppressHydrationWarning
       >
         {pendingFileCount > 0 && (
-          <p className="mb-2 px-2 text-xs text-neutral-500 dark:text-white/50" role="status">
-            Reading {pendingFileCount === 1 ? "file" : `${pendingFileCount} files`}…
+          <p
+            className="mb-2 px-2 text-xs text-neutral-500 dark:text-white/50"
+            role="status"
+          >
+            Reading{" "}
+            {pendingFileCount === 1 ? "file" : `${pendingFileCount} files`}…
           </p>
         )}
         {importError && (
-          <p className="mb-2 px-2 text-xs text-red-600 dark:text-red-400" role="status">
+          <p
+            className="mb-2 px-2 text-xs text-red-600 dark:text-red-400"
+            role="status"
+          >
             {importError}
           </p>
         )}

@@ -95,7 +95,6 @@ export function ConfirmModal({
                     ? "bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400"
                     : "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400",
                 )}
-
               >
                 {confirmLabel}
               </button>

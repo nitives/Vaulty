@@ -24,7 +24,11 @@ export function Lightbox({
   imageUrl,
   alt = "",
 }: LightboxProps) {
-  const mounted = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
+  const mounted = useSyncExternalStore(
+    subscribeToHydration,
+    clientSnapshot,
+    serverSnapshot,
+  );
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
   const isZoomed = zoomedImage === imageUrl;
   if (!isOpen && zoomedImage !== null) setZoomedImage(null);

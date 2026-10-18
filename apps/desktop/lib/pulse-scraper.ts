@@ -54,7 +54,9 @@ const VARIABLE_PATTERN = /{{\s*([a-zA-Z0-9_.-]+)\s*}}/g;
 
 function normalizeUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
-  const markdownLinkMatch = trimmed.match(/^\[[^\]]+\]\((https?:\/\/[^)]+)\)$/i);
+  const markdownLinkMatch = trimmed.match(
+    /^\[[^\]]+\]\((https?:\/\/[^)]+)\)$/i,
+  );
   if (markdownLinkMatch) {
     return markdownLinkMatch[1];
   }
@@ -115,15 +117,18 @@ function resolveTemplate(
 ): string {
   const missingKeys = new Set<string>();
 
-  const resolved = template.replace(VARIABLE_PATTERN, (_match, rawKey: string) => {
-    const key = rawKey.trim();
-    const value = variables[key];
-    if (value === undefined) {
-      missingKeys.add(key);
-      return "";
-    }
-    return value;
-  });
+  const resolved = template.replace(
+    VARIABLE_PATTERN,
+    (_match, rawKey: string) => {
+      const key = rawKey.trim();
+      const value = variables[key];
+      if (value === undefined) {
+        missingKeys.add(key);
+        return "";
+      }
+      return value;
+    },
+  );
 
   if (strict && missingKeys.size > 0) {
     throw new Error(
@@ -141,7 +146,9 @@ function requireString(
 ): string {
   const value = source[key];
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`Invalid pulse ${context}: "${key}" must be a non-empty string`);
+    throw new Error(
+      `Invalid pulse ${context}: "${key}" must be a non-empty string`,
+    );
   }
   return value.trim();
 }
@@ -203,14 +210,24 @@ function parsePulseDefinition(raw: unknown): PulseDefinition {
     const stepObj = rawStep as Record<string, unknown>;
     const action = stepObj.action;
     if (action !== "fetch") {
-      throw new Error(`Invalid flow step ${index + 1}: only "fetch" action is supported`);
+      throw new Error(
+        `Invalid flow step ${index + 1}: only "fetch" action is supported`,
+      );
     }
 
-    const extractRaw = requireRecord(stepObj, "extract", `flow step ${index + 1}`);
+    const extractRaw = requireRecord(
+      stepObj,
+      "extract",
+      `flow step ${index + 1}`,
+    );
     const extract: Record<string, PulseExtractDefinition> = {};
 
     for (const [key, rawExtract] of Object.entries(extractRaw)) {
-      if (!rawExtract || typeof rawExtract !== "object" || Array.isArray(rawExtract)) {
+      if (
+        !rawExtract ||
+        typeof rawExtract !== "object" ||
+        Array.isArray(rawExtract)
+      ) {
         throw new Error(
           `Invalid extract config for "${key}" in flow step ${index + 1}`,
         );
@@ -223,7 +240,8 @@ function parsePulseDefinition(raw: unknown): PulseDefinition {
           : undefined;
 
       const template =
-        typeof extractObj.template === "string" && extractObj.template.length > 0
+        typeof extractObj.template === "string" &&
+        extractObj.template.length > 0
           ? extractObj.template
           : undefined;
 
@@ -253,7 +271,11 @@ function parsePulseDefinition(raw: unknown): PulseDefinition {
 
         fields = {};
         for (const [fieldName, rawField] of Object.entries(extractObj.fields)) {
-          if (!rawField || typeof rawField !== "object" || Array.isArray(rawField)) {
+          if (
+            !rawField ||
+            typeof rawField !== "object" ||
+            Array.isArray(rawField)
+          ) {
             throw new Error(
               `Invalid field config "${fieldName}" for "${key}" in flow step ${index + 1}`,
             );
@@ -267,7 +289,8 @@ function parsePulseDefinition(raw: unknown): PulseDefinition {
               `extract "${key}" field "${fieldName}"`,
             ),
             attribute:
-              typeof fieldObj.attribute === "string" && fieldObj.attribute.trim()
+              typeof fieldObj.attribute === "string" &&
+              fieldObj.attribute.trim()
                 ? fieldObj.attribute.trim()
                 : "innerText",
             required:
@@ -291,9 +314,7 @@ function parsePulseDefinition(raw: unknown): PulseDefinition {
         suffix:
           typeof extractObj.suffix === "string" ? extractObj.suffix : undefined,
         required:
-          typeof extractObj.required === "boolean"
-            ? extractObj.required
-            : true,
+          typeof extractObj.required === "boolean" ? extractObj.required : true,
         all: typeof extractObj.all === "boolean" ? extractObj.all : false,
         joinWith:
           typeof extractObj.joinWith === "string"
@@ -312,7 +333,9 @@ function parsePulseDefinition(raw: unknown): PulseDefinition {
     return {
       step: stepNumber,
       action: "fetch",
-      url: normalizeUrl(requireString(stepObj, "url", `flow step ${index + 1}`)),
+      url: normalizeUrl(
+        requireString(stepObj, "url", `flow step ${index + 1}`),
+      ),
       extract,
     };
   });
@@ -398,7 +421,9 @@ export async function executePulseFlow(
   const orderedSteps = [...definition.flow].sort((a, b) => a.step - b.step);
 
   for (const step of orderedSteps) {
-    const resolvedUrl = normalizeUrl(resolveTemplate(step.url, variables, true));
+    const resolvedUrl = normalizeUrl(
+      resolveTemplate(step.url, variables, true),
+    );
     const html = await fetchHtml(resolvedUrl);
     visitedUrls.push(resolvedUrl);
 

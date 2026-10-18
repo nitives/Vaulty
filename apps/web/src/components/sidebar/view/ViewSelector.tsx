@@ -1,8 +1,4 @@
-import {
-  sfHouse,
-  sfNewspaper,
-  sfCircleDashed,
-} from "@bradleyhodges/sfsymbols";
+import { sfHouse, sfNewspaper, sfCircleDashed } from "@bradleyhodges/sfsymbols";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 

@@ -96,7 +96,9 @@ export function getImageUrl(imageUrl: string): string {
   return `vaulty-image://${guessAssetFolder(filename)}/${filename}`;
 }
 
-export function getInitialMediaUrl(imageUrl: string | null | undefined): string {
+export function getInitialMediaUrl(
+  imageUrl: string | null | undefined,
+): string {
   if (!imageUrl) return "";
   if (getElectronAPI()) return getImageUrl(imageUrl);
   if (isAlreadyLoadableUrl(imageUrl)) return imageUrl;

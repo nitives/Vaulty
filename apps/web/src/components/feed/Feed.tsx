@@ -117,7 +117,10 @@ export function Feed({ items, isLoading = false, onSeen }: FeedProps) {
         <h1 className="font-bold text-black/90 dark:text-white/90">
           You have no unseen pulse updates
         </h1>
-        <p data-vaulty-hierarchy="secondary" className="text-sm text-black/50 dark:text-white/50">
+        <p
+          data-vaulty-hierarchy="secondary"
+          className="text-sm text-black/50 dark:text-white/50"
+        >
           Check back here for updates from your vaults and the community
         </p>
       </div>
@@ -151,7 +154,9 @@ export function Feed({ items, isLoading = false, onSeen }: FeedProps) {
               {item.title}
             </h3>
 
-            <div className="mt-3 text-black dark:text-white">{renderPulseContent(item.content)}</div>
+            <div className="mt-3 text-black dark:text-white">
+              {renderPulseContent(item.content)}
+            </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">

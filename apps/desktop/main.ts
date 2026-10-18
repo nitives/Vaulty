@@ -107,7 +107,6 @@ function createWindow(): void {
     mainWindow?.webContents.send("tabs:shortcut", shortcut);
   });
 
-
   // Apply saved settings on creation and after every page load (including refresh)
   const applySettings = () => {
     if (!mainWindow) return;
@@ -261,7 +260,11 @@ async function startNextServer(): Promise<void> {
     let ready = false;
     let output = "";
     const timer = setTimeout(() => {
-      reject(new Error("Vaulty's background server did not start within 30 seconds."));
+      reject(
+        new Error(
+          "Vaulty's background server did not start within 30 seconds.",
+        ),
+      );
       server.kill();
     }, SERVER_START_TIMEOUT_MS);
 
@@ -283,9 +286,16 @@ async function startNextServer(): Promise<void> {
       clearTimeout(timer);
       if (nextServer === server) nextServer = null;
       if (!ready) {
-        reject(new Error(`Vaulty's background server exited before startup (code ${code}).`));
+        reject(
+          new Error(
+            `Vaulty's background server exited before startup (code ${code}).`,
+          ),
+        );
       } else if (!isQuitting) {
-        dialog.showErrorBox("Vaulty server stopped", "The background server stopped unexpectedly. Quit and reopen Vaulty.");
+        dialog.showErrorBox(
+          "Vaulty server stopped",
+          "The background server stopped unexpectedly. Quit and reopen Vaulty.",
+        );
       }
     });
   });
@@ -370,49 +380,55 @@ function registerUpdateIpcHandlers(): void {
 registerProtocolScheme();
 
 // App lifecycle
-app.whenReady().then(async () => {
-  // Cleanup old trash items (older than 60 days)
-  cleanupOldTrash();
-  startVaultBackupScheduler();
+app
+  .whenReady()
+  .then(async () => {
+    // Cleanup old trash items (older than 60 days)
+    cleanupOldTrash();
+    startVaultBackupScheduler();
 
-  registerProtocolHandler();
-  registerIpcHandlers(() => mainWindow, applyAppIcon);
-  registerUpdateIpcHandlers();
+    registerProtocolHandler();
+    registerIpcHandlers(() => mainWindow, applyAppIcon);
+    registerUpdateIpcHandlers();
 
-  createWindow();
-  createTray();
-  setupAutoUpdates(
-    () => mainWindow,
-    (quitting) => {
-      isQuitting = quitting;
-    },
-  );
-  startLocalApi(() => mainWindow);
+    createWindow();
+    createTray();
+    setupAutoUpdates(
+      () => mainWindow,
+      (quitting) => {
+        isQuitting = quitting;
+      },
+    );
+    startLocalApi(() => mainWindow);
 
-  // The local web server is required to render Vaulty, so it must not wait for
-  // optional background services such as pulse-file watching to initialize.
-  await startNextServer();
-  await loadApp();
+    // The local web server is required to render Vaulty, so it must not wait for
+    // optional background services such as pulse-file watching to initialize.
+    await startNextServer();
+    await loadApp();
 
-  void initVentricle({
-    onNewPulseItem: (item) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("new-pulse-item", item);
-      }
-    },
-  }).catch((error) => {
-    console.error("[Ventricle] Failed to initialize:", error);
+    void initVentricle({
+      onNewPulseItem: (item) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("new-pulse-item", item);
+        }
+      },
+    }).catch((error) => {
+      console.error("[Ventricle] Failed to initialize:", error);
+    });
+
+    if (!startupUpdateCheckRan) {
+      startupUpdateCheckRan = true;
+      void checkForUpdates();
+    }
+  })
+  .catch((error) => {
+    console.error("Vaulty startup failed:", error);
+    dialog.showErrorBox(
+      "Vaulty could not start",
+      error instanceof Error ? error.message : String(error),
+    );
+    app.quit();
   });
-
-  if (!startupUpdateCheckRan) {
-    startupUpdateCheckRan = true;
-    void checkForUpdates();
-  }
-}).catch((error) => {
-  console.error("Vaulty startup failed:", error);
-  dialog.showErrorBox("Vaulty could not start", error instanceof Error ? error.message : String(error));
-  app.quit();
-});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {

@@ -24,7 +24,9 @@ export const VAULT_ASSETS_BUCKET = "vault-assets";
 const authenticatedClients = new Map<string, SupabaseClient>();
 const MAX_AUTHENTICATED_CLIENTS = 4;
 
-export function createSupabaseBrowserClient(accessToken?: string): SupabaseClient {
+export function createSupabaseBrowserClient(
+  accessToken?: string,
+): SupabaseClient {
   if (!supabaseConfig.isConfigured) {
     throw new Error("Supabase is not configured.");
   }

@@ -1,7 +1,12 @@
 import { contextBridge, ipcRenderer } from "electron";
 
 import type {
-  StoredItem, StoredFolder, StoredPage, TrashedItem, StoredPulse, StoredPulseItem,
+  StoredItem,
+  StoredFolder,
+  StoredPage,
+  TrashedItem,
+  StoredPulse,
+  StoredPulseItem,
 } from "./lib/storage";
 
 import type { UpdateStatusPayload } from "./lib/update-types";
@@ -29,7 +34,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getPlatform: () => process.platform,
   getSystemVersion: () => process.getSystemVersion(),
   onTabShortcut: (callback: (shortcut: TabShortcut) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, shortcut: TabShortcut) => callback(shortcut);
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      shortcut: TabShortcut,
+    ) => callback(shortcut);
     ipcRenderer.on("tabs:shortcut", listener);
     return () => ipcRenderer.removeListener("tabs:shortcut", listener);
   },

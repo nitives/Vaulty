@@ -31,13 +31,18 @@ function pump() {
   const job = queue.shift();
   if (!job) {
     // Reclaim both ONNX sessions and the nested OCR worker after a batch/search.
-    idleTimer = setTimeout(() => { worker?.terminate(); worker = undefined; }, 60_000);
+    idleTimer = setTimeout(() => {
+      worker?.terminate();
+      worker = undefined;
+    }, 60_000);
     return;
   }
   active = job;
   try {
     if (!worker) {
-      worker = new Worker(new URL("./imageSearch.worker.ts", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./imageSearch.worker.ts", import.meta.url), {
+        type: "module",
+      });
       worker.onmessage = ({ data }) => {
         if (data.id !== active?.id) return;
         clearTimeout(jobTimer);
@@ -46,23 +51,37 @@ function pump() {
         active = undefined;
         pump();
       };
-      worker.onerror = () => fail(new Error("Image search worker could not start"));
+      worker.onerror = () =>
+        fail(new Error("Image search worker could not start"));
     }
-    jobTimer = setTimeout(() => fail(new Error("Image processing timed out. Please retry.")), 180_000);
+    jobTimer = setTimeout(
+      () => fail(new Error("Image processing timed out. Please retry.")),
+      180_000,
+    );
     worker.postMessage({ id: job.id, ...job.payload });
-  } catch (error) { fail(error instanceof Error ? error : new Error(String(error))); }
+  } catch (error) {
+    fail(error instanceof Error ? error : new Error(String(error)));
+  }
 }
 
-function request(payload: Record<string, unknown>, priority = false): Promise<ImageAnalysis> {
+function request(
+  payload: Record<string, unknown>,
+  priority = false,
+): Promise<ImageAnalysis> {
   return new Promise((resolve, reject) => {
     const job = { id: ++serial, payload, resolve, reject };
-    if (priority) queue.unshift(job); else queue.push(job);
+    if (priority) queue.unshift(job);
+    else queue.push(job);
     pump();
   });
 }
-export const analyzeImage = (blob: Blob, needsEmbedding: boolean, needsText: boolean) =>
-  request({ kind: "image", blob, needsEmbedding, needsText });
-export const embedImageQuery = (query: string) => request({ kind: "query", query }, true);
+export const analyzeImage = (
+  blob: Blob,
+  needsEmbedding: boolean,
+  needsText: boolean,
+) => request({ kind: "image", blob, needsEmbedding, needsText });
+export const embedImageQuery = (query: string) =>
+  request({ kind: "query", query }, true);
 
 export function stopImageSearch(): void {
   clearTimeout(idleTimer);

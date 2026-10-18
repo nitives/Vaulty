@@ -37,12 +37,15 @@ export function ItemList({
 }: ItemListProps) {
   "use no memo"; // TanStack Virtual owns mutable measurements and scroll state.
   const getItemKey = useCallback((index: number) => items[index].id, [items]);
-  const estimateSize = useCallback((index: number) => {
-    const item = items[index];
-    if (item.type === "image" || item.type === "video") return 340;
-    if (item.type === "audio" || item.type === "link") return 160;
-    return Math.min(500, 60 + item.content.split("\n").length * 20);
-  }, [items]);
+  const estimateSize = useCallback(
+    (index: number) => {
+      const item = items[index];
+      if (item.type === "image" || item.type === "video") return 340;
+      if (item.type === "audio" || item.type === "link") return 160;
+      return Math.min(500, 60 + item.content.split("\n").length * 20);
+    },
+    [items],
+  );
   // This component explicitly opts out of compiler memoization above.
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
@@ -98,7 +101,10 @@ export function ItemList({
   const cardProps = { onTagClick, onDelete, onEdit, onUpdateTags, onMove };
   if (scrollRef) {
     return (
-      <div className={styles.list} style={{ height: virtualizer.getTotalSize() }}>
+      <div
+        className={styles.list}
+        style={{ height: virtualizer.getTotalSize() }}
+      >
         {virtualizer.getVirtualItems().map((row) => (
           <div
             key={row.key}

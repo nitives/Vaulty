@@ -46,9 +46,13 @@ function formatAudioTime(seconds: number): string {
   return `${minutes}:${String(total % 60).padStart(2, "0")}`;
 }
 
-function getCoverColorStyle(color: string | undefined): CSSProperties | undefined {
+function getCoverColorStyle(
+  color: string | undefined,
+): CSSProperties | undefined {
   if (!color || !/^#[a-f\d]{6}$/i.test(color)) return undefined;
-  const channels = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255);
+  const channels = [1, 3, 5].map(
+    (offset) => parseInt(color.slice(offset, offset + 2), 16) / 255,
+  );
   const [r, g, b] = channels.map((channel) =>
     channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
   );
@@ -90,14 +94,15 @@ export function AudioWidget({ item, audioUrl }: AudioWidgetProps) {
   const subtitle = [artist, meta.album?.trim()].filter(Boolean).join(" — ");
   const coverUrl = useResolvedMediaUrl(meta.image || null);
   const showCover = Boolean(coverUrl) && failedCoverUrl !== coverUrl;
-  const { data: extractedColor, loading: colorLoading, error: colorError } = useColor(
-    showCover ? coverUrl : "",
-    "hex",
-    { crossOrigin: "anonymous" },
-  );
-  const coverColorStyle = showCover && !colorLoading && !colorError
-    ? getCoverColorStyle(extractedColor)
-    : undefined;
+  const {
+    data: extractedColor,
+    loading: colorLoading,
+    error: colorError,
+  } = useColor(showCover ? coverUrl : "", "hex", { crossOrigin: "anonymous" });
+  const coverColorStyle =
+    showCover && !colorLoading && !colorError
+      ? getCoverColorStyle(extractedColor)
+      : undefined;
   const canSeek = Number.isFinite(duration) && duration > 0;
   const progress = canSeek
     ? Math.min(100, Math.max(0, (currentTime / duration) * 100))

@@ -111,8 +111,9 @@ export function IPhoneShortcutSettings({
         <div className="space-y-1">
           <p className="text-sm font-medium">Save to Vaulty</p>
           <p className="text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-            Share photos, MP3 files, links, and text from your iPhone. They arrive in Recent
-            automatically while Vaulty is open and signed in on your computer.
+            Share photos, MP3 files, links, and text from your iPhone. They
+            arrive in Recent automatically while Vaulty is open and signed in on
+            your computer.
           </p>
         </div>
 
@@ -238,8 +239,8 @@ export function IPhoneShortcutSettings({
               </li>
               <li>
                 Share a photo, MP3 file, link, or text from Photos, Files,
-                Safari, or another app, then choose Save to Vaulty. Content is detected
-                automatically.
+                Safari, or another app, then choose Save to Vaulty. Content is
+                detected automatically.
               </li>
             </ol>
             <a
@@ -251,8 +252,8 @@ export function IPhoneShortcutSettings({
             </a>
             <p className="text-xs text-neutral-500">
               Photos are converted to JPEG. Photos support up to 10 MB, MP3
-              files up to 50 MB, and text up to 64 KB;
-              your computer can catch up later when it is offline.
+              files up to 50 MB, and text up to 64 KB; your computer can catch
+              up later when it is offline.
             </p>
           </div>
         )}

@@ -1,5 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useCallback, useMemo, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { Item } from "@/components";
 import type { DeleteItemOptions } from "@/components/items/ItemCard";
 import { generateId } from "@/lib/utils";
@@ -73,7 +81,13 @@ export function useItems(view?: ItemViewControls) {
   const setActiveTagFilter = view?.setActiveTagFilter ?? setLocalTag;
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [itemToMove, setItemToMove] = useState<string | null>(null);
-  const imageSearch = useImageSearch(items, isLoading, searchQuery, settings.useClipSearch ?? true, settings.useImageOcr ?? true);
+  const imageSearch = useImageSearch(
+    items,
+    isLoading,
+    searchQuery,
+    settings.useClipSearch ?? true,
+    settings.useImageOcr ?? true,
+  );
   const isProcessingImage = imageSearch.status.busy;
   const audioMetadataAttempts = useRef(new Set<string>());
   const linkMetadataAttempts = useRef(new Set<string>());
@@ -84,7 +98,11 @@ export function useItems(view?: ItemViewControls) {
 
     // Read one local audio file at a time to avoid holding a whole library in memory.
     for (const item of sourceItems) {
-      if (item.type !== "audio" || !item.imageUrl || !needsAudioMetadata(item)) {
+      if (
+        item.type !== "audio" ||
+        !item.imageUrl ||
+        !needsAudioMetadata(item)
+      ) {
         continue;
       }
       const relativePath = getVaultAssetRelativePath(item.imageUrl);
@@ -150,14 +168,17 @@ export function useItems(view?: ItemViewControls) {
         if (coverPath && !metadata.image?.trim()) {
           metadata.image = coverPath;
         }
-        const hasChanged = (["title", "artist", "album", "year", "image"] as const)
-          .some((key) => metadata[key] !== currentItem.metadata?.[key]);
+        const hasChanged = (
+          ["title", "artist", "album", "year", "image"] as const
+        ).some((key) => metadata[key] !== currentItem.metadata?.[key]);
         if (!hasChanged) continue;
 
         await updateStoredItem({ ...currentItem, metadata });
         setItems((prev) =>
           prev.map((storedItem) =>
-            storedItem.id === item.id ? { ...storedItem, metadata } : storedItem,
+            storedItem.id === item.id
+              ? { ...storedItem, metadata }
+              : storedItem,
           ),
         );
       } catch {
@@ -215,7 +236,8 @@ export function useItems(view?: ItemViewControls) {
             !fields.some(
               (field) => nextMetadata[field] !== currentItem.metadata?.[field],
             )
-          ) return;
+          )
+            return;
 
           await updateStoredItem({ ...currentItem, metadata: nextMetadata });
           setItems((prev) =>
@@ -224,10 +246,12 @@ export function useItems(view?: ItemViewControls) {
                 storedItem.id !== item.id ||
                 storedItem.type !== "link" ||
                 storedItem.content.trim() !== url
-              ) return storedItem;
+              )
+                return storedItem;
               const metadata = { ...nextMetadata, ...storedItem.metadata };
               for (const field of fields) {
-                if (!metadata[field]?.trim()) metadata[field] = nextMetadata[field];
+                if (!metadata[field]?.trim())
+                  metadata[field] = nextMetadata[field];
               }
               return { ...storedItem, metadata };
             }),
@@ -261,7 +285,10 @@ export function useItems(view?: ItemViewControls) {
     };
     window.addEventListener(VAULTY_SYNC_COMPLETE_EVENT, handleSyncComplete);
     return () => {
-      window.removeEventListener(VAULTY_SYNC_COMPLETE_EVENT, handleSyncComplete);
+      window.removeEventListener(
+        VAULTY_SYNC_COMPLETE_EVENT,
+        handleSyncComplete,
+      );
     };
   }, [refreshLinkMetadata, refreshAudioMetadata]);
 
@@ -293,10 +320,7 @@ export function useItems(view?: ItemViewControls) {
         index?: number,
       ): Promise<{ path?: string; size?: number }> => {
         const timestamp = Date.now();
-        const safeName = (name || "image.png").replace(
-          /[^a-zA-Z0-9._-]/g,
-          "_",
-        );
+        const safeName = (name || "image.png").replace(/[^a-zA-Z0-9._-]/g, "_");
         const uniqueFilename =
           index === undefined
             ? `${timestamp}_${safeName}`
@@ -355,7 +379,13 @@ export function useItems(view?: ItemViewControls) {
             finalContent,
             newItemId,
           );
-          if (result && (result.siteName || result.title || result.description || result.image)) {
+          if (
+            result &&
+            (result.siteName ||
+              result.title ||
+              result.description ||
+              result.image)
+          ) {
             metadata = result;
           }
         } catch (e) {
@@ -434,7 +464,10 @@ export function useItems(view?: ItemViewControls) {
 
   const handleDeleteItem = useCallback(
     (id: string, options?: DeleteItemOptions) => {
-      if (!options?.skipConfirmation && (settings.confirmBeforeDelete ?? true)) {
+      if (
+        !options?.skipConfirmation &&
+        (settings.confirmBeforeDelete ?? true)
+      ) {
         setItemToDelete(id);
       } else {
         // Inline execution of deletion bypassing modal
@@ -510,17 +543,23 @@ export function useItems(view?: ItemViewControls) {
     [items, itemToMove],
   );
 
-  const handleTagClick = useCallback((tag: string) => {
-    setActiveTagFilter((prev) => (prev === tag ? null : tag));
-  }, [setActiveTagFilter]);
+  const handleTagClick = useCallback(
+    (tag: string) => {
+      setActiveTagFilter((prev) => (prev === tag ? null : tag));
+    },
+    [setActiveTagFilter],
+  );
 
-  const handleSearch = useCallback((query: string) => {
-    setSearchQuery(query);
-    // Reset tag filter when searching
-    if (query) {
-      setActiveTagFilter(null);
-    }
-  }, [setSearchQuery, setActiveTagFilter]);
+  const handleSearch = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      // Reset tag filter when searching
+      if (query) {
+        setActiveTagFilter(null);
+      }
+    },
+    [setSearchQuery, setActiveTagFilter],
+  );
 
   // Filter items based on active filter, search query, and tag filter
   const filteredItems = useMemo(() => {
@@ -618,9 +657,11 @@ export function useItems(view?: ItemViewControls) {
     }
 
     if (cleanSearch) {
-      result = [...result].sort((a, b) =>
-        Number(keywordMatches.has(b.id)) - Number(keywordMatches.has(a.id)) ||
-        (imageSearch.scores.get(b.id) ?? -1) - (imageSearch.scores.get(a.id) ?? -1),
+      result = [...result].sort(
+        (a, b) =>
+          Number(keywordMatches.has(b.id)) - Number(keywordMatches.has(a.id)) ||
+          (imageSearch.scores.get(b.id) ?? -1) -
+            (imageSearch.scores.get(a.id) ?? -1),
       );
     }
     return result;
@@ -636,13 +677,13 @@ export function useItems(view?: ItemViewControls) {
 
   const displayItems = useMemo(() => {
     const pos = settings.inputBarPosition ?? "bottom";
-    if (pos === "bottom" && !searchQuery.trim()) {
-      // oldest -> newest so newest is nearest the bottom input
+    if (pos === "bottom") {
+      // Keep newest items (or best search matches) nearest the bottom input.
       return [...filteredItems].reverse();
     }
-    // top: newest -> oldest
+    // Top mode keeps newest items or best matches first.
     return filteredItems;
-  }, [filteredItems, settings.inputBarPosition, searchQuery]);
+  }, [filteredItems, settings.inputBarPosition]);
 
   return {
     items,

@@ -11,7 +11,10 @@ export function useResolvedMediaUrl(
   const authKey = session?.accessToken ?? "";
   const initialUrl = useMemo(() => getInitialMediaUrl(mediaPath), [mediaPath]);
   const requestKey = `${authKey}:${mediaPath ?? ""}`;
-  const [resolved, setResolved] = useState({ key: requestKey, url: initialUrl });
+  const [resolved, setResolved] = useState({
+    key: requestKey,
+    url: initialUrl,
+  });
 
   useEffect(() => {
     let cancelled = false;

@@ -20,21 +20,36 @@ export function imageIndexKey(itemId: string, source: string): string {
     first = Math.imul(first ^ source.charCodeAt(i), 16777619);
     second = Math.imul(second ^ source.charCodeAt(i), 2246822519);
   }
-  const fingerprint = [first, second].map((n) => (n >>> 0).toString(16).padStart(8, "0")).join("");
-  return JSON.stringify([IMAGE_INDEX_VERSION, itemId, source.length, fingerprint]);
+  const fingerprint = [first, second]
+    .map((n) => (n >>> 0).toString(16).padStart(8, "0"))
+    .join("");
+  return JSON.stringify([
+    IMAGE_INDEX_VERSION,
+    itemId,
+    source.length,
+    fingerprint,
+  ]);
 }
 
 export function normalizeEmbedding(values: ArrayLike<number>): number[] {
-  if (values.length !== EMBEDDING_DIMENSIONS) throw new Error("Invalid CLIP vector size");
+  if (values.length !== EMBEDDING_DIMENSIONS)
+    throw new Error("Invalid CLIP vector size");
   const vector = Array.from(values);
   const norm = Math.hypot(...vector);
-  if (!Number.isFinite(norm) || norm === 0 || vector.some((v) => !Number.isFinite(v))) {
+  if (
+    !Number.isFinite(norm) ||
+    norm === 0 ||
+    vector.some((v) => !Number.isFinite(v))
+  ) {
     throw new Error("Invalid CLIP embedding");
   }
   return vector.map((v) => v / norm);
 }
 
-export function scoreImages(images: Iterable<IndexedImage>, query: number[]): Map<string, number> {
+export function scoreImages(
+  images: Iterable<IndexedImage>,
+  query: number[],
+): Map<string, number> {
   const scores = new Map<string, number>();
   for (const image of images) {
     if (image.embedding?.length !== query.length) continue;
@@ -52,10 +67,14 @@ let database: Promise<IDBDatabase> | undefined;
 function openDatabase(): Promise<IDBDatabase> {
   database ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("images", { keyPath: "key" });
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore("images", { keyPath: "key" });
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
-  }).catch((error) => { database = undefined; throw error; });
+  }).catch((error) => {
+    database = undefined;
+    throw error;
+  });
   return database;
 }
 

@@ -13,10 +13,7 @@ export function SidebarDropZone({
     data: { type: "sidebar-insert", parentId, beforeId },
   });
   return (
-    <div
-      className="relative h-0 !my-0"
-      aria-hidden="true"
-    >
+    <div className="relative h-0 !my-0" aria-hidden="true">
       <div
         ref={setNodeRef}
         data-sidebar-insert-before={beforeId ?? "end"}

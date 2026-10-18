@@ -11,7 +11,10 @@ import { ensureDataDirectories } from "./storage";
 
 const BACKUP_CHECK_INTERVAL_MS = 60 * 1000;
 const DEFAULT_BACKUP_RETENTION = 5;
-const BACKUP_INTERVAL_MS: Record<Exclude<VaultBackupFrequency, "off">, number> = {
+const BACKUP_INTERVAL_MS: Record<
+  Exclude<VaultBackupFrequency, "off">,
+  number
+> = {
   hourly: 60 * 60 * 1000,
   daily: 24 * 60 * 60 * 1000,
   weekly: 7 * 24 * 60 * 60 * 1000,
@@ -62,7 +65,9 @@ function listBackupFolders(backupsPath: string): Array<{
 
   return fs
     .readdirSync(backupsPath, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("vaulty-backup-"))
+    .filter(
+      (entry) => entry.isDirectory() && entry.name.startsWith("vaulty-backup-"),
+    )
     .map((entry) => {
       const backupPath = path.join(backupsPath, entry.name);
       const stat = fs.statSync(backupPath);
@@ -80,7 +85,9 @@ export function pruneVaultBackupsFromSettings(): {
   error?: string;
 } {
   try {
-    const retention = normalizeBackupRetention(loadSettings().vaultBackupRetention);
+    const retention = normalizeBackupRetention(
+      loadSettings().vaultBackupRetention,
+    );
     if (retention === "infinite") {
       return { success: true, deletedCount: 0 };
     }
@@ -129,7 +136,10 @@ export function createVaultBackup(): {
     const backupsPath = getBackupsPath();
     fs.mkdirSync(backupsPath, { recursive: true });
 
-    const destinationPath = path.join(backupsPath, backupFolderName(new Date()));
+    const destinationPath = path.join(
+      backupsPath,
+      backupFolderName(new Date()),
+    );
     fs.mkdirSync(destinationPath, { recursive: true });
     copyVaultContents(sourceRoot, destinationPath);
 
@@ -168,7 +178,10 @@ export function runScheduledVaultBackupIfDue(): void {
 export function startVaultBackupScheduler(): void {
   stopVaultBackupScheduler();
   runScheduledVaultBackupIfDue();
-  backupTimer = setInterval(runScheduledVaultBackupIfDue, BACKUP_CHECK_INTERVAL_MS);
+  backupTimer = setInterval(
+    runScheduledVaultBackupIfDue,
+    BACKUP_CHECK_INTERVAL_MS,
+  );
 }
 
 export function stopVaultBackupScheduler(): void {

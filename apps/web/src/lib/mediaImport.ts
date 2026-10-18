@@ -33,8 +33,10 @@ const AUDIO_MIME_TYPES: Record<string, string> = {
 
 function audioMimeType(file: File): string | undefined {
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return AUDIO_MIME_TYPES[extension] ||
-    (file.type.toLowerCase().startsWith("audio/") ? file.type : undefined);
+  return (
+    AUDIO_MIME_TYPES[extension] ||
+    (file.type.toLowerCase().startsWith("audio/") ? file.type : undefined)
+  );
 }
 
 export function isAudioFile(file: File): boolean {
@@ -42,7 +44,9 @@ export function isAudioFile(file: File): boolean {
 }
 
 function tagText(value: unknown): string | undefined {
-  return typeof value === "string" ? value.replace(/\0/g, "").trim() || undefined : undefined;
+  return typeof value === "string"
+    ? value.replace(/\0/g, "").trim() || undefined
+    : undefined;
 }
 
 export function readAudioMetadata(file: Blob): Promise<AudioMetadata> {
@@ -60,14 +64,25 @@ export function readAudioMetadata(file: Blob): Promise<AudioMetadata> {
           try {
             const picture = tags.picture;
             if (
-              picture && typeof picture.format === "string" &&
+              picture &&
+              typeof picture.format === "string" &&
               /^image\/[a-z0-9.+-]+$/i.test(picture.format) &&
               picture.data?.length &&
-              picture.data.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255)
+              picture.data.every(
+                (byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255,
+              )
             ) {
               const chunks: string[] = [];
-              for (let offset = 0; offset < picture.data.length; offset += 32768) {
-                chunks.push(String.fromCharCode(...picture.data.slice(offset, offset + 32768)));
+              for (
+                let offset = 0;
+                offset < picture.data.length;
+                offset += 32768
+              ) {
+                chunks.push(
+                  String.fromCharCode(
+                    ...picture.data.slice(offset, offset + 32768),
+                  ),
+                );
               }
               metadata.image = `data:${picture.format};base64,${btoa(chunks.join(""))}`;
             }
@@ -92,8 +107,10 @@ function readFileDataUrl(file: File): Promise<string> {
       if (typeof reader.result === "string") resolve(reader.result);
       else reject(new Error("Could not read this media file."));
     };
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read this media file."));
-    reader.onabort = () => reject(new Error("Reading this media file was canceled."));
+    reader.onerror = () =>
+      reject(reader.error ?? new Error("Could not read this media file."));
+    reader.onabort = () =>
+      reject(new Error("Reading this media file was canceled."));
     reader.readAsDataURL(file);
   });
 }

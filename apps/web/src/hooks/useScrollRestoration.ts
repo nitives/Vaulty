@@ -16,23 +16,26 @@ export function useScrollRestoration(
 
   useLayoutEffect(() => cancelPending, [cancelPending]);
 
-  return useCallback((getTop: (el: HTMLDivElement) => number) => {
-    cancelPending();
-    const apply = () => {
-      const el = scrollRef.current;
-      if (el) setScrollTop(getTop(el));
-    };
+  return useCallback(
+    (getTop: (el: HTMLDivElement) => number) => {
+      cancelPending();
+      const apply = () => {
+        const el = scrollRef.current;
+        if (el) setScrollTop(getTop(el));
+      };
 
-    apply();
-    const frame = requestAnimationFrame(() => {
-      pendingFrame.current = null;
       apply();
-    });
-    pendingFrame.current = frame;
+      const frame = requestAnimationFrame(() => {
+        pendingFrame.current = null;
+        apply();
+      });
+      pendingFrame.current = frame;
 
-    return () => {
-      cancelAnimationFrame(frame);
-      if (pendingFrame.current === frame) pendingFrame.current = null;
-    };
-  }, [cancelPending, scrollRef, setScrollTop]);
+      return () => {
+        cancelAnimationFrame(frame);
+        if (pendingFrame.current === frame) pendingFrame.current = null;
+      };
+    },
+    [cancelPending, scrollRef, setScrollTop],
+  );
 }

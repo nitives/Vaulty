@@ -66,7 +66,9 @@ export function isBillingEntitlementActive(
   return !Number.isNaN(activeUntil) && activeUntil > Date.now();
 }
 
-export function hasBillingSyncAccess(entitlements: BillingEntitlements): boolean {
+export function hasBillingSyncAccess(
+  entitlements: BillingEntitlements,
+): boolean {
   return (
     isBillingEntitlementActive(entitlements.sync) ||
     isBillingEntitlementActive(entitlements.supporter)
@@ -147,9 +149,12 @@ async function getEntitlement<T extends Entitlement>(
       user_id: `eq.${session.user.id}`,
       limit: "1",
     });
-    const response = await fetch(`${supabaseConfig.url}/rest/v1/${table}?${search}`, {
-      headers: getSupabaseHeaders(session.accessToken),
-    });
+    const response = await fetch(
+      `${supabaseConfig.url}/rest/v1/${table}?${search}`,
+      {
+        headers: getSupabaseHeaders(session.accessToken),
+      },
+    );
     if (!response.ok) throw new Error(await readSupabaseError(response));
     const rows = (await response.json()) as T[];
     request.expiresAt = Date.now() + ENTITLEMENT_CACHE_TTL_MS;

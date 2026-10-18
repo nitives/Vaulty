@@ -124,6 +124,11 @@ similarity cutoff is a starting heuristic (0.22), not a calibrated confidence sc
 validate it against representative libraries before changing models or thresholds.
 OCR currently recognizes English and may miss small or stylized text.
 
+Run `npm run test:image-search-protocol` to verify local image fetches in a real
+Electron renderer and worker, including CORS and missing-file responses. The test
+uses a temporary vault and requires a graphical desktop session. Restart the
+desktop app after changing protocol registration; a web-page reload is not enough.
+
 ## Billing deployment
 
 Deploy `create-checkout-session`, `customer-portal`, and `stripe-webhook` from

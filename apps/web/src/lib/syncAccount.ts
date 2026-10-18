@@ -1,6 +1,10 @@
 "use client";
 
-export type PersistedSyncCollection = "items" | "folders" | "pages" | "settings";
+export type PersistedSyncCollection =
+  | "items"
+  | "folders"
+  | "pages"
+  | "settings";
 
 export interface PendingSyncDeletion {
   collection: PersistedSyncCollection;
@@ -18,8 +22,7 @@ const SYNC_ACCOUNT_STORAGE_KEY = "vaulty-sync-account-id";
 const PENDING_DELETIONS_STORAGE_KEY = "vaulty-sync-pending-deletions-v1";
 const UNBOUND_OWNER_ID = "__unbound__";
 
-export const VAULTY_SYNC_ACCOUNT_CHANGED_EVENT =
-  "vaulty:sync-account-changed";
+export const VAULTY_SYNC_ACCOUNT_CHANGED_EVENT = "vaulty:sync-account-changed";
 
 function emitSyncAccountChanged(): void {
   if (typeof window === "undefined") return;

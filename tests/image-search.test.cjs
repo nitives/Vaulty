@@ -40,10 +40,11 @@ test('groups use their best image and unrelated/corrupt images do not match', ()
   assert.equal(scores.size, 1);
 });
 
-test('visual search respects existing filters, prioritizes exact/OCR matches and keeps best results first', () => {
+test('visual search respects filters and places the best exact/OCR matches nearest the input', () => {
   let state = [], i = 0;
   const scores = new Map([['visual', 0.9], ['outside', 0.99]]);
   const texts = new Map([['ocr', 'receipt for a blue bicycle']]);
+  const settings = { inputBarPosition: 'bottom' };
   const react = {
     useState(initial) { const index = i++; if (!(index in state)) state[index] = initial; return [state[index], () => {}]; },
     useMemo: (fn) => fn(), useCallback: (fn) => fn, useEffect() {}, useRef: (value) => ({ current: value }),
@@ -52,7 +53,7 @@ test('visual search respects existing filters, prioritizes exact/OCR matches and
     react,
     '@/hooks/useImageSearch': { useImageSearch: () => ({ scores, texts, status: { busy: false }, retry() {} }) },
     '@/lib/search': load('apps/web/src/lib/search.ts'),
-    '@/lib/settings': { useSettings: () => ({ settings: { inputBarPosition: 'bottom' } }) },
+    '@/lib/settings': { useSettings: () => ({ settings }) },
     '@/lib/utils': {}, '@/lib/electron': {}, '@/lib/media': {}, '@/lib/mediaImport': {}, '@/lib/storage': {},
   });
   useItems();
@@ -61,6 +62,8 @@ test('visual search respects existing filters, prioritizes exact/OCR matches and
   state[2] = 'page:one';
   state[3] = 'blue bicycle size:>50b date:2026-10-17';
   i = 0;
+  assert.deepEqual(Array.from(useItems().displayItems, (item) => item.id), ['visual', 'exact', 'ocr']);
+  settings.inputBarPosition = 'top'; i = 0;
   assert.deepEqual(Array.from(useItems().displayItems, (item) => item.id), ['ocr', 'exact', 'visual']);
   state[3] = 'blue bicycle size:>500b'; i = 0;
   assert.equal(useItems().displayItems.length, 0);

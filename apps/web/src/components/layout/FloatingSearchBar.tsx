@@ -9,7 +9,13 @@ interface FloatingSearchBarProps {
   setSearchQuery: (val: string) => void;
   onSearch: (val: string) => void;
   onClose: () => void;
-  imageSearchStatus?: { completed: number; total: number; busy: boolean; searching: boolean; error: string };
+  imageSearchStatus?: {
+    completed: number;
+    total: number;
+    busy: boolean;
+    searching: boolean;
+    error: string;
+  };
   onRetryImageSearch?: () => void;
 }
 
@@ -76,13 +82,31 @@ export function FloatingSearchBar({
           <SFIcon icon={sfXmark} size={12} weight={0.5} />
         </button>
       </div>
-      {imageSearchStatus && (imageSearchStatus.busy || imageSearchStatus.searching || imageSearchStatus.error) && (
-        <div role="status" className="mt-2 max-w-72 rounded-lg bg-white/95 p-2 text-xs text-neutral-600 shadow dark:bg-neutral-800/95 dark:text-neutral-300">
-          {imageSearchStatus.busy && <p>Indexing images: {imageSearchStatus.completed}/{imageSearchStatus.total}</p>}
-          {imageSearchStatus.searching && <p>Finding matching images…</p>}
-          {imageSearchStatus.error && <p>{imageSearchStatus.error} <button className="underline" onClick={onRetryImageSearch}>Retry</button></p>}
-        </div>
-      )}
+      {imageSearchStatus &&
+        (imageSearchStatus.busy ||
+          imageSearchStatus.searching ||
+          imageSearchStatus.error) && (
+          <div
+            role="status"
+            className="mt-2 max-w-72 rounded-lg bg-white/95 p-2 text-xs text-neutral-600 shadow dark:bg-neutral-800/95 dark:text-neutral-300"
+          >
+            {imageSearchStatus.busy && (
+              <p>
+                Indexing images: {imageSearchStatus.completed}/
+                {imageSearchStatus.total}
+              </p>
+            )}
+            {imageSearchStatus.searching && <p>Finding matching images…</p>}
+            {imageSearchStatus.error && (
+              <p>
+                {imageSearchStatus.error}{" "}
+                <button className="underline" onClick={onRetryImageSearch}>
+                  Retry
+                </button>
+              </p>
+            )}
+          </div>
+        )}
     </motion.div>
   );
 }

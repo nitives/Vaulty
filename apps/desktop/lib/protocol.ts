@@ -9,6 +9,8 @@ const ALLOWED_VAULT_PROTOCOL_FOLDERS = new Set([
   "audios",
 ]);
 
+const corsHeaders = { "Access-Control-Allow-Origin": "*" };
+
 function resolveVaultProtocolPath(requestUrl: string): string | null {
   let url: URL;
   try {
@@ -22,11 +24,7 @@ function resolveVaultProtocolPath(requestUrl: string): string | null {
   const rawRelativePath = hostPart ? `${hostPart}/${pathPart}` : pathPart;
   const cleaned = rawRelativePath.trim().replace(/\\/g, "/");
 
-  if (
-    !cleaned ||
-    cleaned.startsWith("/") ||
-    /^[a-zA-Z]:/.test(cleaned)
-  ) {
+  if (!cleaned || cleaned.startsWith("/") || /^[a-zA-Z]:/.test(cleaned)) {
     return null;
   }
 
@@ -46,7 +44,10 @@ function resolveVaultProtocolPath(requestUrl: string): string | null {
 
   const vaultRoot = path.resolve(getVaultyDataPath());
   const filePath = path.resolve(vaultRoot, normalized);
-  if (filePath === vaultRoot || !filePath.startsWith(`${vaultRoot}${path.sep}`)) {
+  if (
+    filePath === vaultRoot ||
+    !filePath.startsWith(`${vaultRoot}${path.sep}`)
+  ) {
     return null;
   }
 
@@ -59,8 +60,11 @@ export function registerProtocolScheme(): void {
     {
       scheme: "vaulty-image",
       privileges: {
+        standard: true,
         secure: true,
         supportFetchAPI: true,
+        // Search reads image bytes with fetch, so Chromium must allow CORS for this scheme.
+        corsEnabled: true,
         stream: true,
       },
     },
@@ -99,13 +103,13 @@ export function registerProtocolHandler(): void {
   protocol.handle("vaulty-image", (request) => {
     const filePath = resolveVaultProtocolPath(request.url);
     if (!filePath) {
-      return new Response("Not found", { status: 404 });
+      return new Response("Not found", { status: 404, headers: corsHeaders });
     }
 
     try {
       const stat = fs.statSync(filePath);
       if (!stat.isFile()) {
-        return new Response("Not found", { status: 404 });
+        return new Response("Not found", { status: 404, headers: corsHeaders });
       }
 
       const fileSize = stat.size;
@@ -130,6 +134,7 @@ export function registerProtocolHandler(): void {
             return new Response("Range not satisfiable", {
               status: 416,
               headers: {
+                ...corsHeaders,
                 "Content-Range": `bytes */${fileSize}`,
               },
             });
@@ -149,7 +154,7 @@ export function registerProtocolHandler(): void {
               "Content-Length": String(chunkSize),
               "Content-Range": `bytes ${start}-${end}/${fileSize}`,
               "Accept-Ranges": "bytes",
-              "Access-Control-Allow-Origin": "*",
+              ...corsHeaders,
             },
           });
         }
@@ -162,12 +167,12 @@ export function registerProtocolHandler(): void {
           "Content-Type": mimeType,
           "Content-Length": String(fileSize),
           "Accept-Ranges": "bytes",
-          "Access-Control-Allow-Origin": "*",
+          ...corsHeaders,
         },
       });
     } catch (err) {
       console.error("Failed to load file:", filePath, err);
-      return new Response("Not found", { status: 404 });
+      return new Response("Not found", { status: 404, headers: corsHeaders });
     }
   });
 }

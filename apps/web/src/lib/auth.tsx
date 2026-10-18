@@ -142,7 +142,10 @@ async function authRequest(
   });
 
   if (!response.ok) {
-    throw new AuthRequestError(await readSupabaseError(response), response.status);
+    throw new AuthRequestError(
+      await readSupabaseError(response),
+      response.status,
+    );
   }
 
   const text = await response.text();
@@ -353,7 +356,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setError(`Signed out on this device. Session revocation failed: ${message}`);
+      setError(
+        `Signed out on this device. Session revocation failed: ${message}`,
+      );
     }
   }, []);
 

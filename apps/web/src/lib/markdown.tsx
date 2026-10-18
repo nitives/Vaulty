@@ -104,7 +104,10 @@ function renderInline(text: string) {
       (part.startsWith("__") && part.endsWith("__"))
     ) {
       return (
-        <strong key={index} className="font-semibold text-black dark:text-white">
+        <strong
+          key={index}
+          className="font-semibold text-black dark:text-white"
+        >
           {part.slice(2, -2)}
         </strong>
       );
@@ -222,7 +225,10 @@ export function renderMarkdown(
     // Headers
     if (line.startsWith("# ")) {
       elements.push(
-        <h1 key={i} className="text-2xl font-bold mt-3 mb-1 text-black dark:text-white">
+        <h1
+          key={i}
+          className="text-2xl font-bold mt-3 mb-1 text-black dark:text-white"
+        >
           {renderInline(line.slice(2))}
         </h1>,
       );
@@ -230,7 +236,10 @@ export function renderMarkdown(
     }
     if (line.startsWith("## ")) {
       elements.push(
-        <h2 key={i} className="text-xl font-bold mt-2 mb-1 text-black dark:text-white">
+        <h2
+          key={i}
+          className="text-xl font-bold mt-2 mb-1 text-black dark:text-white"
+        >
           {renderInline(line.slice(3))}
         </h2>,
       );
@@ -238,7 +247,10 @@ export function renderMarkdown(
     }
     if (line.startsWith("### ")) {
       elements.push(
-        <h3 key={i} className="text-lg font-bold mt-1 mb-0.5 text-black dark:text-white">
+        <h3
+          key={i}
+          className="text-lg font-bold mt-1 mb-0.5 text-black dark:text-white"
+        >
           {renderInline(line.slice(4))}
         </h3>,
       );
@@ -294,7 +306,9 @@ export function renderMarkdown(
           className="flex my-0.5"
           style={{ paddingLeft: `${indent * 12}px` }}
         >
-          <span className="mr-2 text-black/50 dark:text-white/50 select-none">•</span>
+          <span className="mr-2 text-black/50 dark:text-white/50 select-none">
+            •
+          </span>
           <div>{renderInline(ulMatch[3])}</div>
         </div>,
       );
@@ -355,5 +369,9 @@ export function renderMarkdown(
     );
   }
 
-  return <div id="markdown-text" className="markdown-content space-y-0.5">{elements}</div>;
+  return (
+    <div id="markdown-text" className="markdown-content space-y-0.5">
+      {elements}
+    </div>
+  );
 }

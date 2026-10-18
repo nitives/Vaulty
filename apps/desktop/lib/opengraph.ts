@@ -51,7 +51,9 @@ export async function fetchOpenGraph(url: string): Promise<OpenGraphData> {
       );
 
     return {
-      siteName: siteNameMatch ? decodeHTMLEntities(siteNameMatch[1]) : undefined,
+      siteName: siteNameMatch
+        ? decodeHTMLEntities(siteNameMatch[1])
+        : undefined,
       title: titleMatch ? decodeHTMLEntities(titleMatch[1]) : undefined,
       description: descMatch ? decodeHTMLEntities(descMatch[1]) : undefined,
       image: imgMatch ? decodeHTMLEntities(imgMatch[1]) : undefined,

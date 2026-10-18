@@ -14,6 +14,7 @@ const ALLOWED_VAULT_PROTOCOL_FOLDERS = new Set([
     "metadata",
     "audios",
 ]);
+const corsHeaders = { "Access-Control-Allow-Origin": "*" };
 function resolveVaultProtocolPath(requestUrl) {
     let url;
     try {
@@ -54,8 +55,11 @@ function registerProtocolScheme() {
         {
             scheme: "vaulty-image",
             privileges: {
+                standard: true,
                 secure: true,
                 supportFetchAPI: true,
+                // Search reads image bytes with fetch, so Chromium must allow CORS for this scheme.
+                corsEnabled: true,
                 stream: true,
             },
         },
@@ -92,12 +96,12 @@ function registerProtocolHandler() {
     electron_1.protocol.handle("vaulty-image", (request) => {
         const filePath = resolveVaultProtocolPath(request.url);
         if (!filePath) {
-            return new Response("Not found", { status: 404 });
+            return new Response("Not found", { status: 404, headers: corsHeaders });
         }
         try {
             const stat = fs_1.default.statSync(filePath);
             if (!stat.isFile()) {
-                return new Response("Not found", { status: 404 });
+                return new Response("Not found", { status: 404, headers: corsHeaders });
             }
             const fileSize = stat.size;
             const ext = path_1.default.extname(filePath).toLowerCase();
@@ -117,6 +121,7 @@ function registerProtocolHandler() {
                         return new Response("Range not satisfiable", {
                             status: 416,
                             headers: {
+                                ...corsHeaders,
                                 "Content-Range": `bytes */${fileSize}`,
                             },
                         });
@@ -133,7 +138,7 @@ function registerProtocolHandler() {
                             "Content-Length": String(chunkSize),
                             "Content-Range": `bytes ${start}-${end}/${fileSize}`,
                             "Accept-Ranges": "bytes",
-                            "Access-Control-Allow-Origin": "*",
+                            ...corsHeaders,
                         },
                     });
                 }
@@ -145,13 +150,13 @@ function registerProtocolHandler() {
                     "Content-Type": mimeType,
                     "Content-Length": String(fileSize),
                     "Accept-Ranges": "bytes",
-                    "Access-Control-Allow-Origin": "*",
+                    ...corsHeaders,
                 },
             });
         }
         catch (err) {
             console.error("Failed to load file:", filePath, err);
-            return new Response("Not found", { status: 404 });
+            return new Response("Not found", { status: 404, headers: corsHeaders });
         }
     });
 }

@@ -306,7 +306,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener(VAULTY_SYNC_COMPLETE_EVENT, handleSyncComplete);
     return () => {
-      window.removeEventListener(VAULTY_SYNC_COMPLETE_EVENT, handleSyncComplete);
+      window.removeEventListener(
+        VAULTY_SYNC_COMPLETE_EVENT,
+        handleSyncComplete,
+      );
     };
   }, [reloadPersistedSettings]);
 

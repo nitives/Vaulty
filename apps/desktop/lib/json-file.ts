@@ -5,7 +5,9 @@ import { randomUUID } from "node:crypto";
 export function writeJsonFile(filePath: string, value: unknown): void {
   const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
   try {
-    fs.writeFileSync(temporaryPath, JSON.stringify(value, null, 2), { flag: "wx" });
+    fs.writeFileSync(temporaryPath, JSON.stringify(value, null, 2), {
+      flag: "wx",
+    });
     fs.renameSync(temporaryPath, filePath);
   } finally {
     fs.rmSync(temporaryPath, { force: true });

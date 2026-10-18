@@ -21,12 +21,21 @@ export function useUpdates() {
       liveReceived = true;
       if (!disposed) setStatus(next);
     });
-    void api.getUpdateStatus().then((next: UpdateStatusPayload) => {
-      if (!disposed && !liveReceived) setStatus(next);
-    }).catch(() => {});
-    const online = () => { void api.checkForUpdates().catch(() => {}); };
+    void api
+      .getUpdateStatus()
+      .then((next: UpdateStatusPayload) => {
+        if (!disposed && !liveReceived) setStatus(next);
+      })
+      .catch(() => {});
+    const online = () => {
+      void api.checkForUpdates().catch(() => {});
+    };
     window.addEventListener("online", online);
-    return () => { disposed = true; unsubscribe(); window.removeEventListener("online", online); };
+    return () => {
+      disposed = true;
+      unsubscribe();
+      window.removeEventListener("online", online);
+    };
   }, []);
 
   const run = useCallback(async (install: boolean) => {
@@ -35,21 +44,43 @@ export function useUpdates() {
     pending.current = true;
     setActionBusy(true);
     try {
-      const result = await (install ? api.installUpdate() : api.checkForUpdates());
+      const result = await (install
+        ? api.installUpdate()
+        : api.checkForUpdates());
       if (!result.ok && result.reason !== "busy") {
         const reason = result.reason;
-        setStatus((previous) => previous.state === "error" && reason === "error" ? previous : ({
-          ...previous,
-          state: reason === "disabled-in-dev" ? "disabled-in-dev" : "error",
-          message: reason === "not-ready" ? "The update is still being prepared. Please try again shortly."
-            : reason === "disabled-in-dev" ? "Automatic updates are available in installed builds."
-              : "Could not finish updating. Please try again.",
-        }));
+        setStatus((previous) =>
+          previous.state === "error" && reason === "error"
+            ? previous
+            : {
+                ...previous,
+                state:
+                  reason === "disabled-in-dev" ? "disabled-in-dev" : "error",
+                message:
+                  reason === "not-ready"
+                    ? "The update is still being prepared. Please try again shortly."
+                    : reason === "disabled-in-dev"
+                      ? "Automatic updates are available in installed builds."
+                      : "Could not finish updating. Please try again.",
+              },
+        );
       }
     } catch {
-      setStatus((previous) => ({ ...previous, state: "error", message: "Could not reach the updater. Please try again." }));
-    } finally { pending.current = false; setActionBusy(false); }
+      setStatus((previous) => ({
+        ...previous,
+        state: "error",
+        message: "Could not reach the updater. Please try again.",
+      }));
+    } finally {
+      pending.current = false;
+      setActionBusy(false);
+    }
   }, []);
 
-  return { status, actionBusy, check: () => run(false), install: () => run(true) };
+  return {
+    status,
+    actionBusy,
+    check: () => run(false),
+    install: () => run(true),
+  };
 }
