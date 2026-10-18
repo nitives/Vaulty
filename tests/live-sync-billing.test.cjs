@@ -96,7 +96,7 @@ test('failed billing checks are retried immediately and entitlement expiry still
   }), false);
 });
 
-function liveSyncHarness({ online = true, initialize, pull } = {}) {
+function liveSyncHarness({ online = true, initialize, pull, subscribe } = {}) {
   let session = { user: { id: 'user-a' }, accessToken: 'token-a' };
   let compatible = true;
   let recordChange;
@@ -107,6 +107,8 @@ function liveSyncHarness({ online = true, initialize, pull } = {}) {
   const effects = [];
   const intervals = new Map();
   const timers = new Map();
+  const subscriptionSignals = [];
+  const errors = [];
   let timerId = 0;
   const calls = { initialize: 0, pull: 0, full: 0, subscribe: 0, unsubscribe: 0, billing: 0 };
   const window = new EventTarget();
@@ -153,14 +155,17 @@ function liveSyncHarness({ online = true, initialize, pull } = {}) {
       syncVaultNow: async () => { calls.full += 1; return { success: true }; },
     },
     '@/lib/supabase': { supabaseConfig: { isConfigured: true } },
-    '@/lib/sync': { subscribeToVaultRecordChanges: async (onChange) => {
+    '@/lib/sync': { subscribeToVaultRecordChanges: async (onChange, signal) => {
       calls.subscribe += 1;
       recordChange = onChange;
+      subscriptionSignals.push(signal);
+      if (subscribe) return subscribe(onChange, signal);
       return () => { calls.unsubscribe += 1; };
     } },
     '@/lib/syncAccount': { isSyncAccountCompatible: () => compatible, VAULTY_SYNC_ACCOUNT_CHANGED_EVENT: 'account-changed' },
   }, {
-    window, navigator,
+    window, navigator, AbortController,
+    console: { ...console, error: (...args) => errors.push(args) },
     setTimeout(callback) { const id = ++timerId; timers.set(id, callback); return id; },
     clearTimeout(id) { timers.delete(id); },
   });
@@ -171,7 +176,7 @@ function liveSyncHarness({ online = true, initialize, pull } = {}) {
   }
   render();
   return {
-    calls, intervals, window, navigator,
+    calls, intervals, window, navigator, subscriptionSignals, errors,
     replaceSession(token = session.accessToken) { session = { ...session, user: { ...session.user }, accessToken: token }; render(); },
     bindAccount(isCompatible = true) { compatible = isCompatible; window.dispatchEvent(new Event('account-changed')); },
     changeRecord() { recordChange(); },
@@ -214,6 +219,27 @@ test('unmount/token change during initialization cannot leak a reconciliation in
   assert.equal(h.calls.initialize, 1);
   assert.equal(h.intervals.size, 0);
   assert.equal(h.calls.unsubscribe, 2);
+});
+
+test('a billing restart and unmount cancel pending joins without logging an outage', async () => {
+  const h = liveSyncHarness({
+    subscribe: (_onChange, signal) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }),
+  });
+  await settle();
+  assert.equal(h.subscriptionSignals[0].aborted, false);
+  h.window.dispatchEvent(new Event('billing-changed'));
+  await settle();
+  assert.equal(h.subscriptionSignals.length, 2);
+  assert.equal(h.subscriptionSignals[0].aborted, true);
+  assert.equal(h.subscriptionSignals[1].aborted, false);
+  h.unmount();
+  await settle();
+  assert.equal(h.subscriptionSignals[1].aborted, true);
+  assert.equal(h.calls.initialize, 0);
+  assert.equal(h.intervals.size, 0);
+  assert.equal(h.errors.length, 0);
 });
 
 test('online reconciliation queued during a realtime pull retains full-sync priority', async () => {

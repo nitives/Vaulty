@@ -1,2 +1,9 @@
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.shortcut-tokens]
+verify_jwt = true
+
+# Uses its own revocable upload-only bearer credential, never a Supabase session.
+[functions.shortcut-capture]
+verify_jwt = false

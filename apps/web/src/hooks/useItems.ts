@@ -76,6 +76,7 @@ export function useItems(view?: ItemViewControls) {
   const imageSearch = useImageSearch(items, isLoading, searchQuery, settings.useClipSearch ?? true, settings.useImageOcr ?? true);
   const isProcessingImage = imageSearch.status.busy;
   const audioMetadataAttempts = useRef(new Set<string>());
+  const linkMetadataAttempts = useRef(new Set<string>());
 
   const refreshAudioMetadata = useCallback(async (sourceItems: Item[]) => {
     const api = getElectronAPI();
@@ -94,7 +95,11 @@ export function useItems(view?: ItemViewControls) {
 
       try {
         const file = await api.readVaultFile(relativePath);
-        if (!file.success || !file.data?.startsWith("data:")) continue;
+        if (!file.success || !file.data?.startsWith("data:")) {
+          // A remote capture may be saved before its attachment finishes downloading.
+          audioMetadataAttempts.current.delete(attemptKey);
+          continue;
+        }
         const audioBlob = await (await fetch(file.data)).blob();
         const embedded = await readAudioMetadata(audioBlob);
         if (!Object.values(embedded).some(Boolean)) continue;
@@ -162,111 +167,94 @@ export function useItems(view?: ItemViewControls) {
   }, []);
 
   const refreshLinkMetadata = useCallback(async (sourceItems: Item[]) => {
-    if (!window.electronAPI?.fetchMetadata || sourceItems.length === 0) {
-      return;
-    }
-
-    const linkItems = sourceItems.filter(
-      (item) =>
-        item.type === "link" && /^https?:\/\/\S+$/i.test(item.content.trim()),
-    );
-    if (linkItems.length === 0) {
-      return;
-    }
-
-    const metadataUpdates = new Map<string, NonNullable<Item["metadata"]>>();
-
-    await Promise.all(
-      linkItems.map(async (item) => {
-        try {
-          const result = await window.electronAPI.fetchMetadata?.(
-            item.content.trim(),
-            item.id,
-          );
-          if (!result) {
-            return;
-          }
-
-          const nextMetadata: NonNullable<Item["metadata"]> = {
-            ...item.metadata,
-          };
-
-          if (result.siteName?.trim()) {
-            nextMetadata.siteName = result.siteName.trim();
-          }
-          if (result.title?.trim()) {
-            nextMetadata.title = result.title.trim();
-          }
-          if (result.description?.trim()) {
-            nextMetadata.description = result.description.trim();
-          }
-          if (result.image?.trim()) {
-            nextMetadata.image = result.image.trim();
-          }
-
-          const hasChanged =
-            nextMetadata.siteName !== item.metadata?.siteName ||
-            nextMetadata.title !== item.metadata?.title ||
-            nextMetadata.description !== item.metadata?.description ||
-            nextMetadata.image !== item.metadata?.image;
-
-          if (hasChanged) {
-            metadataUpdates.set(item.id, nextMetadata);
-          }
-        } catch {
-          // Keep existing metadata when offline or fetch fails.
-        }
-      }),
-    );
-
-    if (metadataUpdates.size === 0) {
-      return;
-    }
-
-    setItems((prev) =>
-      prev.map((item) => {
-        const metadata = metadataUpdates.get(item.id);
-        if (!metadata) {
-          return item;
-        }
-        return {
-          ...item,
-          metadata,
-        };
-      }),
-    );
+    const api = getElectronAPI();
+    if (!api?.fetchMetadata) return;
+    const fields = ["siteName", "title", "description", "image"] as const;
 
     await Promise.all(
       sourceItems.map(async (item) => {
-        const metadata = metadataUpdates.get(item.id);
-        if (!metadata) {
+        const url = item.content.trim();
+        if (
+          item.type !== "link" ||
+          !/^https?:\/\/\S+$/i.test(url) ||
+          fields.every((field) => item.metadata?.[field]?.trim())
+        ) {
           return;
         }
-        await updateStoredItem({
-          ...item,
-          metadata,
-        });
+        const attemptKey = JSON.stringify([item.id, url]);
+        if (linkMetadataAttempts.current.has(attemptKey)) return;
+        linkMetadataAttempts.current.add(attemptKey);
+
+        try {
+          const result = await api.fetchMetadata(url, item.id);
+          if (!result || !fields.some((field) => result[field]?.trim())) {
+            linkMetadataAttempts.current.delete(attemptKey);
+            return;
+          }
+
+          // A preview request may finish after an edit, move, or deletion.
+          const currentItem = (await loadStoredItems()).find(
+            (storedItem) => storedItem.id === item.id,
+          );
+          if (
+            !currentItem ||
+            currentItem.type !== "link" ||
+            currentItem.content.trim() !== url
+          ) {
+            return;
+          }
+          const nextMetadata: NonNullable<Item["metadata"]> = {
+            ...currentItem.metadata,
+          };
+          for (const field of fields) {
+            if (!nextMetadata[field]?.trim() && result[field]?.trim()) {
+              nextMetadata[field] = result[field].trim();
+            }
+          }
+          if (
+            !fields.some(
+              (field) => nextMetadata[field] !== currentItem.metadata?.[field],
+            )
+          ) return;
+
+          await updateStoredItem({ ...currentItem, metadata: nextMetadata });
+          setItems((prev) =>
+            prev.map((storedItem) => {
+              if (
+                storedItem.id !== item.id ||
+                storedItem.type !== "link" ||
+                storedItem.content.trim() !== url
+              ) return storedItem;
+              const metadata = { ...nextMetadata, ...storedItem.metadata };
+              for (const field of fields) {
+                if (!metadata[field]?.trim()) metadata[field] = nextMetadata[field];
+              }
+              return { ...storedItem, metadata };
+            }),
+          );
+        } catch {
+          // Retry offline/failed previews on a later sync event.
+          linkMetadataAttempts.current.delete(attemptKey);
+        }
       }),
     );
   }, []);
 
   // Load items from storage on mount
   useEffect(() => {
-    async function load(refreshMetadata = false) {
+    async function load() {
       try {
         const storedItems = await loadStoredItems();
         setItems(storedItems);
-        if (refreshMetadata) {
-          void refreshLinkMetadata(storedItems);
-          void refreshAudioMetadata(storedItems);
-        }
+        void refreshLinkMetadata(storedItems);
+        void refreshAudioMetadata(storedItems);
       } catch (err) {
         console.error("Failed to load items:", err);
       } finally {
         setIsLoading(false);
       }
     }
-    void load(true);
+    void load();
 
     const handleSyncComplete = () => {
       void load();

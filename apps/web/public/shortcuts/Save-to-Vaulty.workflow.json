@@ -1,0 +1,901 @@
+{
+  "WFWorkflowName": "Save to Vaulty",
+  "WFWorkflowClientVersion": "3036.0.4",
+  "WFWorkflowMinimumClientVersion": 3010,
+  "WFWorkflowMinimumClientVersionString": "3010",
+  "WFWorkflowIcon": {
+    "WFWorkflowIconStartColor": 4282601983,
+    "WFWorkflowIconGlyphNumber": 61440
+  },
+  "WFWorkflowTypes": [
+    "ActionExtension"
+  ],
+  "WFWorkflowInputContentItemClasses": [
+    "WFImageContentItem",
+    "WFURLContentItem",
+    "WFSafariWebPageContentItem",
+    "WFStringContentItem",
+    "WFRichTextContentItem",
+    "WFGenericFileContentItem",
+    "WFAVAssetContentItem"
+  ],
+  "WFWorkflowOutputContentItemClasses": [],
+  "WFWorkflowHasShortcutInputVariables": true,
+  "WFWorkflowHasOutputFallback": false,
+  "WFWorkflowActions": [
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.gettext",
+      "WFWorkflowActionParameters": {
+        "WFTextActionText": "https://ajntebopvexulelgfjog.supabase.co/functions/v1/shortcut-capture",
+        "UUID": "3EC0D80E-4C5C-53A2-AB85-185BD15CE02C"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Upload Address",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3EC0D80E-4C5C-53A2-AB85-185BD15CE02C",
+            "OutputName": "gettext"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "D128C64F-13DE-5784-A2BC-2366FB2EEA82"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.gettext",
+      "WFWorkflowActionParameters": {
+        "WFTextActionText": "Paste your Vaulty Shortcut key",
+        "UUID": "832CDE4A-3E7A-5140-ABB3-7D8FE9E4A989"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Key",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "832CDE4A-3E7A-5140-ABB3-7D8FE9E4A989",
+            "OutputName": "gettext"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "4BD65EAB-C244-50E0-8044-B02E1F879B00"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.getitemfromlist",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "ExtensionInput"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "WFItemSpecifier": "First Item",
+        "UUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.getitemtype",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+            "OutputName": "getitemfromlist"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "58381910-9949-50F3-81B1-7473AB982E9C"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 0,
+        "GroupingIdentifier": "D8662A51-30DA-57AD-8883-6952FD980CD9",
+        "WFConditions": {
+          "WFSerializationType": "WFContentPredicateTableTemplate",
+          "Value": {
+            "WFActionParameterFilterPrefix": 0,
+            "WFContentPredicateBoundedDate": false,
+            "WFActionParameterFilterTemplates": [
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Image",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              },
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Photo Media",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              },
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Photos App Media",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "UUID": "A9BA6539-6453-545B-AC0D-9FC5941D911F"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.image.convert",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+            "OutputName": "getitemfromlist"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "WFImageFormat": "JPEG",
+        "WFImageCompressionQuality": 0.85,
+        "WFImagePreserveMetadata": true,
+        "UUID": "15E5DB72-489C-5EBF-8C51-D14504BED124"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
+      "WFWorkflowActionParameters": {
+        "WFURL": {
+          "Value": {
+            "string": "￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "Variable",
+                "VariableName": "Vaulty Upload Address"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "WFHTTPMethod": "POST",
+        "WFHTTPBodyType": "File",
+        "WFHTTPHeaders": {
+          "Value": {
+            "WFDictionaryFieldValueItems": [
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "Authorization",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "Bearer ￼",
+                    "attachmentsByRange": {
+                      "{7, 1}": {
+                        "Type": "Variable",
+                        "VariableName": "Vaulty Key"
+                      }
+                    }
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              },
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "Content-Type",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "image/jpeg",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              }
+            ]
+          },
+          "WFSerializationType": "WFDictionaryFieldValue"
+        },
+        "WFRequestVariable": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "15E5DB72-489C-5EBF-8C51-D14504BED124",
+            "OutputName": "image.convert"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "3D427B25-955C-534F-A4E4-27CEA9BD5353"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Response",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3D427B25-955C-534F-A4E4-27CEA9BD5353",
+            "OutputName": "downloadurl"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "C9B2F796-E2C4-5EA7-8320-D18EEB09ABD5"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 1,
+        "GroupingIdentifier": "D8662A51-30DA-57AD-8883-6952FD980CD9",
+        "UUID": "59AEC120-EBEF-5B14-BD20-2B206FD1EFDC"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 0,
+        "GroupingIdentifier": "B1BFC8F6-717A-5D60-BE8C-62837A63A7EC",
+        "WFConditions": {
+          "WFSerializationType": "WFContentPredicateTableTemplate",
+          "Value": {
+            "WFActionParameterFilterPrefix": 0,
+            "WFContentPredicateBoundedDate": false,
+            "WFActionParameterFilterTemplates": [
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "URL",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              },
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Safari Web Page",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "UUID": "B94EEF3A-76F2-5C16-9CD1-E0EC74E4D6D3"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 0,
+        "GroupingIdentifier": "949070D9-E4D8-538B-9D83-4AD2F08DF412",
+        "WFConditions": {
+          "WFSerializationType": "WFContentPredicateTableTemplate",
+          "Value": {
+            "WFActionParameterFilterPrefix": 0,
+            "WFContentPredicateBoundedDate": false,
+            "WFActionParameterFilterTemplates": [
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Safari Web Page",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "UUID": "E399D896-7D55-5728-A799-D973AC45E7E9"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.properties.safariwebpage",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+            "OutputName": "getitemfromlist"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "WFContentItemPropertyName": "Page URL",
+        "UUID": "86A1319E-E4F9-52CE-B27F-7A58177D7AB6"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Link",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "86A1319E-E4F9-52CE-B27F-7A58177D7AB6",
+            "OutputName": "properties.safariwebpage"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "048D6D81-5D52-552C-B4EB-54A91354E2AD"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 1,
+        "GroupingIdentifier": "949070D9-E4D8-538B-9D83-4AD2F08DF412",
+        "UUID": "8B8193A9-98B2-5670-97B4-8DAE8184D0F4"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Link",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+            "OutputName": "getitemfromlist"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "3F2FB65C-080B-555B-ABE5-4BC93F5F97E6"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 2,
+        "GroupingIdentifier": "949070D9-E4D8-538B-9D83-4AD2F08DF412",
+        "UUID": "33266AB6-E6B5-5A3A-8DD4-AA38E53F5C7E"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.getitemfromlist",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "Variable",
+            "VariableName": "Vaulty Link"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "WFItemSpecifier": "First Item",
+        "UUID": "F81EAD9E-553F-5C0F-B537-B9B2BC7A5752"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.gettext",
+      "WFWorkflowActionParameters": {
+        "WFTextActionText": {
+          "Value": {
+            "string": "￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "ActionOutput",
+                "OutputUUID": "F81EAD9E-553F-5C0F-B537-B9B2BC7A5752",
+                "OutputName": "getitemfromlist"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "UUID": "2E907BB5-97ED-5695-8261-C31BF3BB367E"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
+      "WFWorkflowActionParameters": {
+        "WFURL": {
+          "Value": {
+            "string": "￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "Variable",
+                "VariableName": "Vaulty Upload Address"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "WFHTTPMethod": "POST",
+        "WFHTTPBodyType": "JSON",
+        "WFHTTPHeaders": {
+          "Value": {
+            "WFDictionaryFieldValueItems": [
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "Authorization",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "Bearer ￼",
+                    "attachmentsByRange": {
+                      "{7, 1}": {
+                        "Type": "Variable",
+                        "VariableName": "Vaulty Key"
+                      }
+                    }
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              }
+            ]
+          },
+          "WFSerializationType": "WFDictionaryFieldValue"
+        },
+        "WFJSONValues": {
+          "Value": {
+            "WFDictionaryFieldValueItems": [
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "url",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "￼",
+                    "attachmentsByRange": {
+                      "{0, 1}": {
+                        "Type": "ActionOutput",
+                        "OutputUUID": "2E907BB5-97ED-5695-8261-C31BF3BB367E",
+                        "OutputName": "gettext"
+                      }
+                    }
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              }
+            ]
+          },
+          "WFSerializationType": "WFDictionaryFieldValue"
+        },
+        "UUID": "421B1AB9-8E98-5DCB-851A-07F32473BE5D"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Response",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "421B1AB9-8E98-5DCB-851A-07F32473BE5D",
+            "OutputName": "downloadurl"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "59EA90D6-ED50-5DF0-A358-A5827ECB10EC"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 1,
+        "GroupingIdentifier": "B1BFC8F6-717A-5D60-BE8C-62837A63A7EC",
+        "UUID": "817B2D94-F808-5F5D-B5E9-660EE9DEF460"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 0,
+        "GroupingIdentifier": "E71640AD-0D2B-5C75-9C27-8ABCC3E0982E",
+        "WFConditions": {
+          "WFSerializationType": "WFContentPredicateTableTemplate",
+          "Value": {
+            "WFActionParameterFilterPrefix": 0,
+            "WFContentPredicateBoundedDate": false,
+            "WFActionParameterFilterTemplates": [
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Text",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              },
+              {
+                "WFCondition": 4,
+                "WFConditionalActionString": "Rich Text",
+                "WFInput": {
+                  "Type": "Variable",
+                  "Variable": {
+                    "Value": {
+                      "Type": "ActionOutput",
+                      "OutputUUID": "58381910-9949-50F3-81B1-7473AB982E9C",
+                      "OutputName": "getitemtype"
+                    },
+                    "WFSerializationType": "WFTextTokenAttachment"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "UUID": "01068A5D-2952-5668-A548-15FBE2FC2CA1"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
+      "WFWorkflowActionParameters": {
+        "WFURL": {
+          "Value": {
+            "string": "￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "Variable",
+                "VariableName": "Vaulty Upload Address"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "WFHTTPMethod": "POST",
+        "WFHTTPBodyType": "JSON",
+        "WFHTTPHeaders": {
+          "Value": {
+            "WFDictionaryFieldValueItems": [
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "Authorization",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "Bearer ￼",
+                    "attachmentsByRange": {
+                      "{7, 1}": {
+                        "Type": "Variable",
+                        "VariableName": "Vaulty Key"
+                      }
+                    }
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              }
+            ]
+          },
+          "WFSerializationType": "WFDictionaryFieldValue"
+        },
+        "WFJSONValues": {
+          "Value": {
+            "WFDictionaryFieldValueItems": [
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "text",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "￼",
+                    "attachmentsByRange": {
+                      "{0, 1}": {
+                        "Type": "ActionOutput",
+                        "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+                        "OutputName": "getitemfromlist"
+                      }
+                    }
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              }
+            ]
+          },
+          "WFSerializationType": "WFDictionaryFieldValue"
+        },
+        "UUID": "C4EC89E1-DF40-5552-AD29-9CE4A8444C05"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Response",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "C4EC89E1-DF40-5552-AD29-9CE4A8444C05",
+            "OutputName": "downloadurl"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "F8C8640E-C2C0-54D6-BBC0-44CD24247931"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 1,
+        "GroupingIdentifier": "E71640AD-0D2B-5C75-9C27-8ABCC3E0982E",
+        "UUID": "33548F96-1E4F-583D-9C09-6F82A835E14A"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.getitemname",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+            "OutputName": "getitemfromlist"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "GetWebPageTitle": false,
+        "UUID": "A1ECF73A-C785-5BB3-9BE8-D18C4C69EA22"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.urlencode",
+      "WFWorkflowActionParameters": {
+        "WFEncodeMode": "Encode",
+        "WFInput": {
+          "Value": {
+            "string": "￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "ActionOutput",
+                "OutputUUID": "A1ECF73A-C785-5BB3-9BE8-D18C4C69EA22",
+                "OutputName": "getitemname"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "UUID": "3056F390-F924-5980-8174-B00742AB6F17"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
+      "WFWorkflowActionParameters": {
+        "WFURL": {
+          "Value": {
+            "string": "￼?filename=￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "Variable",
+                "VariableName": "Vaulty Upload Address"
+              },
+              "{11, 1}": {
+                "Type": "ActionOutput",
+                "OutputUUID": "3056F390-F924-5980-8174-B00742AB6F17",
+                "OutputName": "urlencode"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "WFHTTPMethod": "POST",
+        "WFHTTPBodyType": "File",
+        "WFHTTPHeaders": {
+          "Value": {
+            "WFDictionaryFieldValueItems": [
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "Authorization",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "Bearer ￼",
+                    "attachmentsByRange": {
+                      "{7, 1}": {
+                        "Type": "Variable",
+                        "VariableName": "Vaulty Key"
+                      }
+                    }
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              },
+              {
+                "WFItemType": 0,
+                "WFKey": {
+                  "Value": {
+                    "string": "Content-Type",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                },
+                "WFValue": {
+                  "Value": {
+                    "string": "application/octet-stream",
+                    "attachmentsByRange": {}
+                  },
+                  "WFSerializationType": "WFTextTokenString"
+                }
+              }
+            ]
+          },
+          "WFSerializationType": "WFDictionaryFieldValue"
+        },
+        "WFRequestVariable": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "3ED3651B-2ACE-50D9-85B9-06AAA29F194D",
+            "OutputName": "getitemfromlist"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "26C81030-5C76-5F1F-B4B0-CE6B4B737EF3"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+      "WFWorkflowActionParameters": {
+        "WFVariableName": "Vaulty Response",
+        "WFInput": {
+          "Value": {
+            "Type": "ActionOutput",
+            "OutputUUID": "26C81030-5C76-5F1F-B4B0-CE6B4B737EF3",
+            "OutputName": "downloadurl"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "UUID": "77EC0BC4-82C4-5235-968B-444C684957B3"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 2,
+        "GroupingIdentifier": "E71640AD-0D2B-5C75-9C27-8ABCC3E0982E",
+        "UUID": "6FD7EAC9-169E-58E3-BBFC-9B1C9121B2AF"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 2,
+        "GroupingIdentifier": "B1BFC8F6-717A-5D60-BE8C-62837A63A7EC",
+        "UUID": "6B05628E-F36D-53F4-9F40-AD769EA362B3"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
+      "WFWorkflowActionParameters": {
+        "WFControlFlowMode": 2,
+        "GroupingIdentifier": "D8662A51-30DA-57AD-8883-6952FD980CD9",
+        "UUID": "7629CFD3-151C-5CA8-BBF7-1199995910E8"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.getvalueforkey",
+      "WFWorkflowActionParameters": {
+        "WFInput": {
+          "Value": {
+            "Type": "Variable",
+            "VariableName": "Vaulty Response"
+          },
+          "WFSerializationType": "WFTextTokenAttachment"
+        },
+        "WFDictionaryKey": "message",
+        "WFGetDictionaryValueType": "Value",
+        "UUID": "E70C06D8-64BA-528C-8352-5DC74C7CA82F"
+      }
+    },
+    {
+      "WFWorkflowActionIdentifier": "is.workflow.actions.showresult",
+      "WFWorkflowActionParameters": {
+        "Text": {
+          "Value": {
+            "string": "￼",
+            "attachmentsByRange": {
+              "{0, 1}": {
+                "Type": "ActionOutput",
+                "OutputUUID": "E70C06D8-64BA-528C-8352-5DC74C7CA82F",
+                "OutputName": "getvalueforkey"
+              }
+            }
+          },
+          "WFSerializationType": "WFTextTokenString"
+        },
+        "UUID": "AD4BBED4-7235-5FD1-8DB6-29E1A5B32D0A"
+      }
+    }
+  ],
+  "WFWorkflowImportQuestions": [
+    {
+      "ActionIndex": 0,
+      "ParameterKey": "WFTextActionText",
+      "Category": "Parameter",
+      "Text": "Paste the Upload address from Vaulty Settings → Sync → iPhone Shortcut.",
+      "DefaultValue": "https://ajntebopvexulelgfjog.supabase.co/functions/v1/shortcut-capture"
+    },
+    {
+      "ActionIndex": 2,
+      "ParameterKey": "WFTextActionText",
+      "Category": "Parameter",
+      "Text": "Paste your private Shortcut key from Vaulty Settings → Sync. Keep it private.",
+      "DefaultValue": ""
+    }
+  ]
+}

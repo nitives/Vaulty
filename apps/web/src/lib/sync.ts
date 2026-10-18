@@ -152,7 +152,9 @@ function assetStatFingerprint(file: VaultFileResult): string | null {
   return `stat:${file.size}:${file.updatedAt}`;
 }
 
-async function assetFingerprint(file: VaultFileResult): Promise<AssetFingerprint> {
+async function assetFingerprint(
+  file: VaultFileResult,
+): Promise<AssetFingerprint> {
   const stat = assetStatFingerprint(file);
   if (!file.data || !globalThis.crypto?.subtle) return { stat, digest: null };
   // Ignore the MIME header: Storage and the local bridge can infer different types
@@ -226,7 +228,9 @@ function isVaultAssetPath(value: unknown): value is string {
     return false;
   }
 
-  return SYNCABLE_ASSET_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+  return SYNCABLE_ASSET_PREFIXES.some((prefix) =>
+    normalized.startsWith(prefix),
+  );
 }
 
 function normalizeAssetPath(value: string): string {
@@ -280,7 +284,8 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("File read failed."));
+    reader.onerror = () =>
+      reject(reader.error ?? new Error("File read failed."));
     reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(blob);
   });
@@ -297,7 +302,7 @@ async function uploadVaultAsset(
 
   // The stat check avoids reading and encoding unchanged files during reconciliation.
   if (api.vaultFileExists) {
-    const local = localFile ?? await api.vaultFileExists(relativePath);
+    const local = localFile ?? (await api.vaultFileExists(relativePath));
     if (!local.success) {
       throw new Error(local.error ?? `Could not check ${relativePath}.`);
     }
@@ -362,7 +367,9 @@ async function downloadVaultAsset(
     throw new Error(result.error ?? `Could not write ${relativePath}.`);
   }
   // A downloaded file already exists in Storage; do not upload it on the next sync.
-  const local = api.readVaultFile ? await api.readVaultFile(relativePath) : null;
+  const local = api.readVaultFile
+    ? await api.readVaultFile(relativePath)
+    : null;
   if (
     local?.success &&
     local.data?.slice(local.data.indexOf(",") + 1) ===
@@ -416,7 +423,13 @@ export async function syncAssetsForItems(
           throw new Error(local.error ?? `Could not check ${relativePath}.`);
         }
         if (local.exists) {
-          await uploadVaultAsset(session, api, relativePath, manifestKey, local);
+          await uploadVaultAsset(
+            session,
+            api,
+            relativePath,
+            manifestKey,
+            local,
+          );
         } else {
           await downloadVaultAsset(session, api, relativePath, manifestKey);
         }
@@ -513,11 +526,13 @@ async function safeUpsertFallback(
   // The legacy API cannot perform a timestamp-conditional bulk upsert. Read
   // once and only patch newer rows, while retaining the server-side condition
   // to protect against another device editing between the read and write.
-  const existing = remoteRows ?? await pullVaultRows(session);
+  const existing = remoteRows ?? (await pullVaultRows(session));
   const candidates = newerVaultRows(rows, existing);
   if (candidates.length === 0) return 0;
   const existingKeys = new Set(existing.map(vaultRowKey));
-  const newRows = candidates.filter((row) => !existingKeys.has(vaultRowKey(row)));
+  const newRows = candidates.filter(
+    (row) => !existingKeys.has(vaultRowKey(row)),
+  );
   let affected = 0;
 
   if (newRows.length > 0) {
@@ -581,7 +596,10 @@ async function safeUpsertFallback(
   return affected;
 }
 
-function vaultRowKey(row: { collection?: unknown; record_id?: unknown }): string {
+function vaultRowKey(row: {
+  collection?: unknown;
+  record_id?: unknown;
+}): string {
   return JSON.stringify([row.collection, row.record_id]);
 }
 
@@ -592,7 +610,10 @@ function newerVaultRows(
   const remote = new Map(remoteRows.map((row) => [vaultRowKey(row), row]));
   return rows.filter((row) => {
     const existing = remote.get(vaultRowKey(row));
-    return !existing || timestampMs(String(row.updated_at)) > timestampMs(existing.updated_at);
+    return (
+      !existing ||
+      timestampMs(String(row.updated_at)) > timestampMs(existing.updated_at)
+    );
   });
 }
 
@@ -635,8 +656,8 @@ async function upsertVaultRows(
   const lower = message.toLowerCase();
   const isMissingRpc =
     response.status === 404 ||
-    lower.includes("upsert_vault_records") &&
-      (lower.includes("schema cache") || lower.includes("could not find"));
+    (lower.includes("upsert_vault_records") &&
+      (lower.includes("schema cache") || lower.includes("could not find")));
 
   if (isMissingRpc) {
     missingRpcUntil = Date.now() + MISSING_RPC_RETRY_MS;
@@ -743,49 +764,98 @@ export async function pullVaultRecords(): Promise<VaultRecordRow[]> {
 
 export async function subscribeToVaultRecordChanges(
   onChange: () => void,
+  signal?: AbortSignal,
 ): Promise<() => void> {
+  signal?.throwIfAborted();
   const session = await getSyncSession();
+  signal?.throwIfAborted();
   if (!session) {
     throw new Error("Sign in before starting live sync.");
   }
 
   const client = await createAuthedSupabaseBrowserClient(session);
+  signal?.throwIfAborted();
   await client.realtime.setAuth(session.accessToken);
+  signal?.throwIfAborted();
 
-  const channel = client
-    .channel(`vault-records:${session.user.id}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "vault_records",
-        filter: `user_id=eq.${session.user.id}`,
-      },
-      () => onChange(),
-    );
+  // The SDK reuses channels by topic. A replacement effect can start before the
+  // previous channel finishes leaving, so each subscription needs its own topic.
+  const channel = client.channel(
+    `vault-records:${session.user.id}:${crypto.randomUUID()}`,
+  );
+  let removed = false;
+  let removal: Promise<unknown> | undefined;
+  let timeout: number | undefined;
+  let handleAbort: (() => void) | undefined;
 
-  await new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => {
-      reject(new Error("Vaulty realtime subscription timed out."));
-    }, 12_000);
+  const clearSubscriptionTimeout = () => {
+    if (timeout !== undefined) {
+      window.clearTimeout(timeout);
+      timeout = undefined;
+    }
+  };
+  const unsubscribe = () => {
+    if (!removed) {
+      removed = true;
+      clearSubscriptionTimeout();
+      if (handleAbort) signal?.removeEventListener("abort", handleAbort);
+      removal = client.removeChannel(channel);
+    }
+    return removal;
+  };
 
-    channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        window.clearTimeout(timeout);
-        resolve();
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        window.clearTimeout(timeout);
-        reject(new Error(`Vaulty realtime subscription failed: ${status}.`));
+  try {
+    await new Promise<void>((resolve, reject) => {
+      handleAbort = () => {
+        reject(signal?.reason);
+        void unsubscribe();
+      };
+      signal?.addEventListener("abort", handleAbort, { once: true });
+      if (signal?.aborted) {
+        handleAbort();
+        return;
       }
+
+      timeout = window.setTimeout(() => {
+        reject(new Error("Vaulty realtime subscription timed out."));
+      }, 12_000);
+
+      channel
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "vault_records",
+            filter: `user_id=eq.${session.user.id}`,
+          },
+          () => {
+            if (!removed) onChange();
+          },
+        )
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            clearSubscriptionTimeout();
+            resolve();
+          } else if (
+            status === "CHANNEL_ERROR" ||
+            status === "TIMED_OUT" ||
+            status === "CLOSED"
+          ) {
+            reject(
+              new Error(`Vaulty realtime subscription failed: ${status}.`),
+            );
+          }
+        });
     });
-  }).catch(async (err) => {
-    await client.removeChannel(channel);
+    signal?.throwIfAborted();
+  } catch (err) {
+    await unsubscribe();
     throw err;
-  });
+  }
 
   return () => {
-    void client.removeChannel(channel);
+    void unsubscribe();
   };
 }
 
@@ -826,7 +896,8 @@ export function mergeCollectionRecords<T extends SyncRecordBase>(
       local &&
       (collection === "folders" || collection === "pages") &&
       remoteUpdatedAt === localUpdatedAt &&
-      typeof remoteOrder === "number" && Number.isFinite(remoteOrder) &&
+      typeof remoteOrder === "number" &&
+      Number.isFinite(remoteOrder) &&
       !(typeof localOrder === "number" && Number.isFinite(localOrder))
     ) {
       merged.set(row.record_id, { ...local, sidebarOrder: remoteOrder });
@@ -894,18 +965,28 @@ export async function syncVaultSnapshot(
     const remoteRows = await pullVaultRows(session);
     const pendingDeletions = getPendingDeletions(session.user.id);
     const deletedRows = vaultRowsForDeletions(session, pendingDeletions);
-    const pushedDeletions = await upsertVaultRows(session, deletedRows, remoteRows);
+    const pushedDeletions = await upsertVaultRows(
+      session,
+      deletedRows,
+      remoteRows,
+    );
     clearPendingDeletions(session.user.id, pendingDeletions);
 
     // Apply our pending tombstones to this snapshot too, so a deleted local
     // record cannot be reintroduced by the earlier remote read.
-    const effectiveRows = new Map(remoteRows.map((row) => [vaultRowKey(row), row]));
+    const effectiveRows = new Map(
+      remoteRows.map((row) => [vaultRowKey(row), row]),
+    );
     for (const row of newerVaultRows(deletedRows, remoteRows)) {
       effectiveRows.set(vaultRowKey(row), row as unknown as VaultRecordRow);
     }
     const mergeRows = [...effectiveRows.values()];
     const items = mergeCollectionRecords("items", snapshot.items, mergeRows);
-    const folders = mergeCollectionRecords("folders", snapshot.folders, mergeRows);
+    const folders = mergeCollectionRecords(
+      "folders",
+      snapshot.folders,
+      mergeRows,
+    );
     const pages = mergeCollectionRecords("pages", snapshot.pages, mergeRows);
     const settings = mergeCollectionRecords(
       "settings",

@@ -31,6 +31,7 @@ import { IconDefinition } from "@bradleyhodges/sfsymbols-types";
 import { getElectronAPI } from "@/lib/electron";
 import { useAuth } from "@/lib/auth";
 import { syncVaultNow } from "@/lib/storage";
+import { IPhoneShortcutSettings } from "./settings/IPhoneShortcutSettings";
 import {
   bindSyncAccount,
   getBoundSyncAccountId,
@@ -591,14 +592,20 @@ function BehaviorSection() {
           description="Find images by describing what's in them. CLIP runs locally and indexes images in the background. Requires a one-time download of about 155 MB, plus runtime files."
           toggleOnRowClick
         >
-          <Toggle checked={settings.useClipSearch ?? true} onChange={(value) => update({ useClipSearch: value })} />
+          <Toggle
+            checked={settings.useClipSearch ?? true}
+            onChange={(value) => update({ useClipSearch: value })}
+          />
         </SettingsRow>
         <SettingsRow
           label="Recognize text in images"
           description="Make words in screenshots and photos searchable. English text recognition runs locally; language files download on first use."
           toggleOnRowClick
         >
-          <Toggle checked={settings.useImageOcr ?? true} onChange={(value) => update({ useImageOcr: value })} />
+          <Toggle
+            checked={settings.useImageOcr ?? true}
+            onChange={(value) => update({ useImageOcr: value })}
+          />
         </SettingsRow>
       </SettingsSection>
     </div>
@@ -912,7 +919,7 @@ const billingPlanOptions: Array<{
     features: [
       "Live sync across signed-in devices",
       "Images, audio, and metadata included",
-      "Cross-platform vault restore",
+      "iPhone share-sheet Shortcut",
     ],
   },
   {
@@ -936,7 +943,7 @@ const billingPlanOptions: Array<{
     description: "Support Vaulty devs.",
     actionLabel: "Support",
     features: [
-      "Unlocks all sync features",
+      "Unlocks desktop vault sync",
       "Support ongoing Vaulty development",
       "Supporter role on your account",
     ],
@@ -1037,35 +1044,38 @@ function SyncSection() {
     () => getBoundSyncAccountId(),
   );
 
-  const refreshBillingEntitlements = useCallback(async (forceRefresh = false) => {
-    if (!session) {
-      const emptyEntitlements = { sync: null, supporter: null };
-      entitlementsRef.current = emptyEntitlements;
-      setEntitlements(emptyEntitlements);
-      setBillingStatus(null);
-      setIsBillingLoading(false);
-      return;
-    }
-
-    setIsBillingLoading(true);
-    try {
-      const nextEntitlements = await getBillingEntitlements({ forceRefresh });
-      const changed =
-        JSON.stringify(entitlementsRef.current) !==
-        JSON.stringify(nextEntitlements);
-      entitlementsRef.current = nextEntitlements;
-      setEntitlements(nextEntitlements);
-      if (changed) {
-        notifyBillingEntitlementsChanged();
+  const refreshBillingEntitlements = useCallback(
+    async (forceRefresh = false) => {
+      if (!session) {
+        const emptyEntitlements = { sync: null, supporter: null };
+        entitlementsRef.current = emptyEntitlements;
+        setEntitlements(emptyEntitlements);
+        setBillingStatus(null);
+        setIsBillingLoading(false);
+        return;
       }
-      setBillingStatus(null);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setBillingStatus(`Billing status failed to fetch: ${message}`);
-    } finally {
-      setIsBillingLoading(false);
-    }
-  }, [session]);
+
+      setIsBillingLoading(true);
+      try {
+        const nextEntitlements = await getBillingEntitlements({ forceRefresh });
+        const changed =
+          JSON.stringify(entitlementsRef.current) !==
+          JSON.stringify(nextEntitlements);
+        entitlementsRef.current = nextEntitlements;
+        setEntitlements(nextEntitlements);
+        if (changed) {
+          notifyBillingEntitlementsChanged();
+        }
+        setBillingStatus(null);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setBillingStatus(`Billing status failed to fetch: ${message}`);
+      } finally {
+        setIsBillingLoading(false);
+      }
+    },
+    [session],
+  );
 
   useEffect(() => {
     void refreshBillingEntitlements();
@@ -1553,6 +1563,14 @@ function SyncSection() {
         </>
       </SettingsSection>
 
+      <IPhoneShortcutSettings
+        key={session.user.id}
+        userId={session.user.id}
+        entitlements={entitlements}
+        billingLoading={isBillingLoading}
+        accountConflict={hasSyncAccountConflict}
+      />
+
       <SettingsSection title="Billing">
         <SettingsRow
           label={hasSyncAccess ? "Sync access" : "Choose a role"}
@@ -1678,7 +1696,10 @@ function AboutSection() {
   const { status: updateStatus, actionBusy, check, install } = useUpdates();
 
   useEffect(() => {
-    void getElectronAPI()?.getVersion().then(setAppVersion).catch(() => setAppVersion("unknown"));
+    void getElectronAPI()
+      ?.getVersion()
+      .then(setAppVersion)
+      .catch(() => setAppVersion("unknown"));
   }, []);
 
   const isChecking = updateStatus.state === "checking";
@@ -1686,7 +1707,10 @@ function AboutSection() {
   const isInstalling = updateStatus.state === "installing";
   const isBusy = isChecking || isDownloading || isInstalling || actionBusy;
   const isDevDisabled = updateStatus.state === "disabled-in-dev";
-  const canRestart = updateStatus.state === "downloaded" || isInstalling || (updateStatus.manualInstall && updateStatus.state === "update-available");
+  const canRestart =
+    updateStatus.state === "downloaded" ||
+    isInstalling ||
+    (updateStatus.manualInstall && updateStatus.state === "update-available");
   const progress = Math.min(100, Math.max(0, updateStatus.percent ?? 0));
 
   return (
@@ -1704,7 +1728,9 @@ function AboutSection() {
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => { void check(); }}
+                onClick={() => {
+                  void check();
+                }}
                 disabled={isBusy || isDevDisabled}
                 className={clsx(
                   "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
@@ -1717,14 +1743,20 @@ function AboutSection() {
               </button>
               {canRestart && (
                 <button
-                  onClick={() => { void install(); }}
+                  onClick={() => {
+                    void install();
+                  }}
                   disabled={isBusy || isDevDisabled}
                   className={clsx(
                     "rounded-lg bg-[var(--accent-600)] px-3 py-1.5 text-sm font-medium text-white transition-opacity",
                     "hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-100",
                   )}
                 >
-                  {isInstalling ? "Restarting…" : updateStatus.manualInstall ? "Download update" : "Update Available"}
+                  {isInstalling
+                    ? "Restarting…"
+                    : updateStatus.manualInstall
+                      ? "Download update"
+                      : "Update Available"}
                 </button>
               )}
             </div>
@@ -1734,7 +1766,12 @@ function AboutSection() {
             {getUpdateStatusText(updateStatus)}
           </p>
           {updateStatus.state === "error" && (
-            <a href="https://github.com/nitives/Vaulty/releases/latest" target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-[var(--accent-600)] underline dark:text-[var(--accent-400)]">
+            <a
+              href="https://github.com/nitives/Vaulty/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-xs text-[var(--accent-600)] underline dark:text-[var(--accent-400)]"
+            >
               Download the latest release
             </a>
           )}

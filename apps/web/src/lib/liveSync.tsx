@@ -63,10 +63,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     const handleBillingChange = () => {
       setBillingRevision((current) => current + 1);
     };
-    window.addEventListener(
-      VAULTY_BILLING_CHANGED_EVENT,
-      handleBillingChange,
-    );
+    window.addEventListener(VAULTY_BILLING_CHANGED_EVENT, handleBillingChange);
     return () => {
       window.removeEventListener(
         VAULTY_BILLING_CHANGED_EVENT,
@@ -93,6 +90,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     let draining = false;
     let starting = false;
     let started = false;
+    const subscriptionController = new AbortController();
 
     const runSync = async (mode: LiveSyncMode) => {
       if (disposed || !navigator.onLine) return;
@@ -141,13 +139,10 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       if (syncTimer) {
         clearTimeout(syncTimer);
       }
-      syncTimer = setTimeout(
-        () => {
-          syncTimer = undefined;
-          void runSync("pull");
-        },
-        LIVE_SYNC_DEBOUNCE_MS,
-      );
+      syncTimer = setTimeout(() => {
+        syncTimer = undefined;
+        void runSync("pull");
+      }, LIVE_SYNC_DEBOUNCE_MS);
     };
 
     const startLiveSync = async () => {
@@ -160,8 +155,12 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         }
 
         try {
-          unsubscribe = await subscribeToVaultRecordChanges(schedulePull);
+          unsubscribe = await subscribeToVaultRecordChanges(
+            schedulePull,
+            subscriptionController.signal,
+          );
         } catch (err) {
+          if (disposed) return;
           console.error(
             "Vaulty realtime is unavailable; periodic sync will continue:",
             err,
@@ -198,6 +197,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       disposed = true;
+      subscriptionController.abort();
       if (syncTimer) {
         clearTimeout(syncTimer);
       }

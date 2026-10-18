@@ -20,6 +20,8 @@
     "collect": "tsc -p scripts/tsconfig.collect.json && node scripts/.compiled/collect.js",
     "test": "npm run build:desktop && node --test tests/*.test.*",
     "check:billing": "deno check --config supabase/functions/deno.json supabase/functions/create-checkout-session/index.ts supabase/functions/customer-portal/index.ts supabase/functions/stripe-webhook/index.ts && deno test --allow-env --config supabase/functions/deno.json supabase/functions/billing_test.ts",
+    "check:shortcuts": "deno check --config supabase/functions/deno.json supabase/functions/shortcut-tokens/index.ts supabase/functions/shortcut-capture/index.ts && deno test --allow-env --config supabase/functions/deno.json supabase/functions/shortcut_test.ts && node --test tests/shortcut-live-sync.test.cjs tests/shortcuts-client.test.cjs",
+    "build:shortcut": "python3 apps/web/scripts/build-iphone-shortcut.py && shortcuts sign --mode anyone --input /private/tmp/Save-to-Vaulty.unsigned.shortcut --output apps/web/public/shortcuts/Save-to-Vaulty.shortcut",
     "test:desktop-server": "npm run build:all && npm run prep:web --workspace apps/desktop && electron tests/background-server.electron.cjs"
   },
   "devDependencies": {

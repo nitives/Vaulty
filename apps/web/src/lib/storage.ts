@@ -160,22 +160,26 @@ function sameExceptUpdatedAt<T extends { updatedAt?: string }>(
   b?: T,
 ): boolean {
   if (!b) return false;
-  return JSON.stringify(withoutUpdatedAt(a)) === JSON.stringify(withoutUpdatedAt(b));
+  return (
+    JSON.stringify(withoutUpdatedAt(a)) === JSON.stringify(withoutUpdatedAt(b))
+  );
 }
 
-function touchChangedRecords<T extends { id: string; createdAt?: string; updatedAt?: string }>(
-  records: T[],
-  previousRecords: T[],
-): T[] {
+function touchChangedRecords<
+  T extends { id: string; createdAt?: string; updatedAt?: string },
+>(records: T[], previousRecords: T[]): T[] {
   const now = new Date().toISOString();
-  const previousById = new Map(previousRecords.map((record) => [record.id, record]));
+  const previousById = new Map(
+    previousRecords.map((record) => [record.id, record]),
+  );
 
   return records.map((record) => {
     const previous = previousById.get(record.id);
     if (sameExceptUpdatedAt(record, previous)) {
       return {
         ...record,
-        updatedAt: previous?.updatedAt ?? record.updatedAt ?? record.createdAt ?? now,
+        updatedAt:
+          previous?.updatedAt ?? record.updatedAt ?? record.createdAt ?? now,
       };
     }
 
@@ -183,7 +187,10 @@ function touchChangedRecords<T extends { id: string; createdAt?: string; updated
   });
 }
 
-function removedIds<T extends { id: string }>(previous: T[], next: T[]): string[] {
+function removedIds<T extends { id: string }>(
+  previous: T[],
+  next: T[],
+): string[] {
   const nextIds = new Set(next.map((record) => record.id));
   return previous
     .filter((record) => !nextIds.has(record.id))
@@ -194,11 +201,11 @@ function queueSync(task: Promise<unknown>): void {
   task.catch((err) => console.error("Vaulty sync failed:", err));
 }
 
-// Keep sidebar writes and sync commits in order, including their IPC reads.
-let sidebarWrites: Promise<unknown> = Promise.resolve();
-function withSidebarWrite<T>(write: () => Promise<T>): Promise<T> {
-  const result = sidebarWrites.then(write);
-  sidebarWrites = result.catch(() => {});
+// Keep local vault writes and sync commits in order, including their IPC reads.
+let vaultWrites: Promise<unknown> = Promise.resolve();
+function withVaultWrite<T>(write: () => Promise<T>): Promise<T> {
+  const result = vaultWrites.then(write);
+  vaultWrites = result.catch(() => {});
   return result;
 }
 
@@ -288,7 +295,9 @@ function sortStoredItems(records: StoredItem[]): StoredItem[] {
   return [...records].sort((a, b) => {
     const aTime = Date.parse(a.createdAt);
     const bTime = Date.parse(b.createdAt);
-    return (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime);
+    return (
+      (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime)
+    );
   });
 }
 
@@ -389,7 +398,10 @@ export function storedToItem(stored: StoredItem): Item {
   };
 }
 
-export function folderToStored(folder: Folder, updatedAt?: string): StoredFolder {
+export function folderToStored(
+  folder: Folder,
+  updatedAt?: string,
+): StoredFolder {
   const createdAt = folder.createdAt.toISOString();
   return {
     ...folder,
@@ -446,6 +458,7 @@ export function storedToPulseItem(stored: StoredPulseItem): PulseItem {
 
 // Load all items from storage
 export async function loadItems(): Promise<Item[]> {
+  await vaultWrites;
   const api = getElectronAPI();
   if (!api) {
     // Fallback: load from localStorage in browser
@@ -465,6 +478,10 @@ export async function loadItems(): Promise<Item[]> {
 
 // Save all items to storage
 export async function saveItems(items: Item[]): Promise<void> {
+  return withVaultWrite(() => saveItemsInOrder(items));
+}
+
+async function saveItemsInOrder(items: Item[]): Promise<void> {
   const stored = items.map((item) => itemToStored(item));
   const api = getElectronAPI();
 
@@ -495,6 +512,10 @@ export async function saveItems(items: Item[]): Promise<void> {
 
 // Add a single item
 export async function addItem(item: Item): Promise<void> {
+  return withVaultWrite(() => addItemInOrder(item));
+}
+
+async function addItemInOrder(item: Item): Promise<void> {
   const stored = itemToStored(item, new Date().toISOString());
   const api = getElectronAPI();
 
@@ -521,6 +542,10 @@ export async function addItem(item: Item): Promise<void> {
 
 // Delete a single item
 export async function deleteItem(id: string): Promise<void> {
+  return withVaultWrite(() => deleteItemInOrder(id));
+}
+
+async function deleteItemInOrder(id: string): Promise<void> {
   const api = getElectronAPI();
 
   if (!api) {
@@ -545,6 +570,10 @@ export async function deleteItem(id: string): Promise<void> {
 
 // Update a single item
 export async function updateItem(item: Item): Promise<void> {
+  return withVaultWrite(() => updateItemInOrder(item));
+}
+
+async function updateItemInOrder(item: Item): Promise<void> {
   const stored = itemToStored(item, new Date().toISOString());
   const api = getElectronAPI();
 
@@ -571,7 +600,7 @@ export async function updateItem(item: Item): Promise<void> {
 
 // Folders
 export async function loadFolders(): Promise<Folder[]> {
-  await sidebarWrites;
+  await vaultWrites;
   const api = getElectronAPI();
   if (!api) {
     return readLocalStorageRecords<StoredFolder>(FOLDERS_STORAGE_KEY).map(
@@ -588,7 +617,7 @@ export async function loadFolders(): Promise<Folder[]> {
 }
 
 export async function saveFolders(folders: Folder[]): Promise<void> {
-  return withSidebarWrite(() => saveFoldersInOrder(folders));
+  return withVaultWrite(() => saveFoldersInOrder(folders));
 }
 
 async function saveFoldersInOrder(folders: Folder[]): Promise<void> {
@@ -619,7 +648,7 @@ async function saveFoldersInOrder(folders: Folder[]): Promise<void> {
 
 // Pages
 export async function loadPages(): Promise<Page[]> {
-  await sidebarWrites;
+  await vaultWrites;
   const api = getElectronAPI();
   if (!api) {
     return readLocalStorageRecords<StoredPage>(PAGES_STORAGE_KEY).map(
@@ -636,7 +665,7 @@ export async function loadPages(): Promise<Page[]> {
 }
 
 export async function savePages(pages: Page[]): Promise<void> {
-  return withSidebarWrite(() => savePagesInOrder(pages));
+  return withVaultWrite(() => savePagesInOrder(pages));
 }
 
 async function savePagesInOrder(pages: Page[]): Promise<void> {
@@ -868,7 +897,7 @@ async function saveStoredSnapshotWithoutSync(
 export async function applyRemoteVaultRecords(
   remoteRows: VaultRecordRow[],
 ): Promise<SyncResult> {
-  const result = await withSidebarWrite(() =>
+  const result = await withVaultWrite(() =>
     applyRemoteVaultRecordsInOrder(remoteRows),
   );
   const mediaErrors = await syncAssetsForItems(result.snapshot.items);
@@ -883,7 +912,11 @@ async function applyRemoteVaultRecordsInOrder(
   const items = mergeCollectionRecords("items", local.items, remoteRows);
   const folders = mergeCollectionRecords("folders", local.folders, remoteRows);
   const pages = mergeCollectionRecords("pages", local.pages, remoteRows);
-  const settings = mergeCollectionRecords("settings", local.settings, remoteRows);
+  const settings = mergeCollectionRecords(
+    "settings",
+    local.settings,
+    remoteRows,
+  );
 
   const snapshot: SyncSnapshot = {
     items: sortStoredItems(items.records),
@@ -930,7 +963,7 @@ export async function initializeLiveVaultSync(): Promise<SyncResult> {
 }
 
 export async function syncVaultNow(): Promise<SyncResult> {
-  const local = await withSidebarWrite(loadStoredSnapshot);
+  const local = await withVaultWrite(loadStoredSnapshot);
 
   const result = await syncVaultSnapshot({
     items: local.items,
@@ -945,10 +978,17 @@ export async function syncVaultNow(): Promise<SyncResult> {
 
   // The network request may finish after a reorder, rename, creation or deletion.
   // Rebase those local changes instead of committing the snapshot captured earlier.
-  const snapshot = await withSidebarWrite(async () => {
+  const snapshot = await withVaultWrite(async () => {
     const current = await loadStoredSnapshot();
     const next = {
       ...result.snapshot,
+      items: sortStoredItems(
+        preserveConcurrentEdits(
+          local.items,
+          result.snapshot.items as StoredItem[],
+          current.items,
+        ),
+      ),
       folders: preserveConcurrentEdits(
         local.folders,
         result.snapshot.folders,

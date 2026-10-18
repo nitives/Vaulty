@@ -19,7 +19,8 @@ function repairHarness(initialItems, { metadata = {}, failRead = false, parser, 
   const api = {
     async readVaultFile(relativePath) {
       reads.push(relativePath);
-      return failRead ? { success: false } : { success: true, data: 'data:audio/mpeg;base64,AQ==' };
+      return (typeof failRead === 'function' ? failRead() : failRead)
+        ? { success: false } : { success: true, data: 'data:audio/mpeg;base64,AQ==' };
     },
   };
   const dependenciesMatch = (a, b) => a && b.every((value, i) => Object.is(value, a[i]));
@@ -184,6 +185,45 @@ test('mount replay and subsequent sync events never repeatedly parse or update a
   await settle();
   assert.equal(h.reads.length, 1);
   assert.equal(h.updates.length, 1);
+  h.cleanup();
+});
+
+test('a new MP3 capture receives embedded tags and art while the list stays mounted', async () => {
+  const h = repairHarness([], {
+    metadata: { title: 'Captured song', artist: 'Captured artist', image: 'data:image/jpeg;base64,AQ==' },
+  });
+  await settle();
+  assert.equal(h.reads.length, 0);
+  h.replaceRecords([audio({ imageUrl: 'audios/shortcut-capture.mp3', content: 'recording.mp3' })]);
+  h.syncComplete();
+  await settle();
+  const visible = h.render().items[0];
+  assert.equal(visible.imageUrl, 'audios/shortcut-capture.mp3');
+  assert.equal(visible.content, 'recording.mp3');
+  assert.equal(visible.metadata.title, 'Captured song');
+  assert.equal(visible.metadata.artist, 'Captured artist');
+  assert.equal(visible.metadata.image, '/vault/audios/track_cover.jpg');
+  h.syncComplete();
+  await settle();
+  assert.equal(h.reads.length, 1, 'Subsequent sync events reuse the parsed metadata');
+  assert.equal(h.updates.length, 1);
+  h.cleanup();
+});
+
+test('a missing remote MP3 is retried when its download becomes available', async () => {
+  let downloading = true;
+  const h = repairHarness([audio()], {
+    failRead: () => downloading,
+    metadata: { title: 'Downloaded song', artist: 'Downloaded artist' },
+  });
+  await settle();
+  assert.equal(h.reads.length, 1);
+  assert.equal(h.updates.length, 0);
+  downloading = false;
+  h.syncComplete();
+  await settle();
+  assert.equal(h.reads.length, 2);
+  assert.equal(h.render().items[0].metadata.title, 'Downloaded song');
   h.cleanup();
 });
 
