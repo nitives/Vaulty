@@ -1,9 +1,14 @@
 .card {
+  --linkWidgetRadius: 12px;
   display: flex;
   position: relative;
   isolation: isolate;
   flex-direction: column;
-  border-radius: 0.75rem;
+  border-radius: var(--linkWidgetRadius);
+  @supports (corner-shape: superellipse(2)) {
+    border-radius: calc(var(--linkWidgetRadius) * 1.6);
+    corner-shape: superellipse(1.6);
+  }
   overflow: hidden;
   width: 280px;
   height: 200px;
@@ -22,7 +27,8 @@
     top: 0px;
     mix-blend-mode: plus-lighter;
     border: 0.5px solid #1a1a1a;
-    border-radius: calc(0.75rem + 1px);
+    border-radius: inherit;
+    corner-shape: inherit;
     z-index: 10;
   }
 }
@@ -31,6 +37,12 @@
   .card {
     background-color: rgba(255, 255, 255, 0.05);
   }
+}
+
+.imageContainer {
+  position: relative;
+  /* Keep backdrop sampling inside the image stack when corner-shape clips the card. */
+  filter: opacity(1);
 }
 
 .mainImage {
@@ -48,7 +60,6 @@
   left: 0;
   width: 100%;
   height: 200px;
-  /* background: red; */
   overflow: hidden;
   &::after {
     content: "";

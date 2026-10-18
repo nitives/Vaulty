@@ -128,7 +128,7 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
       className={clsx(linkWidgetStyles.card)}
     >
       {showImage && (
-        <div className="relative">
+        <div className={linkWidgetStyles.imageContainer}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={imageUrl}
