@@ -41,7 +41,9 @@ function withoutCustomCssContent(settings) {
 }
 function loadSettings() {
     const settings = readSettingsFile();
-    const legacyCustomCss = typeof settings.customCSSContent === "string" ? settings.customCSSContent : "";
+    const legacyCustomCss = typeof settings.customCSSContent === "string"
+        ? settings.customCSSContent
+        : "";
     const customCssContent = readCustomCssContent() || legacyCustomCss;
     if (legacyCustomCss && !readCustomCssContent()) {
         try {

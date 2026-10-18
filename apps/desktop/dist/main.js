@@ -310,7 +310,9 @@ function registerUpdateIpcHandlers() {
 // Register protocol scheme before app is ready
 (0, protocol_1.registerProtocolScheme)();
 // App lifecycle
-electron_1.app.whenReady().then(async () => {
+electron_1.app
+    .whenReady()
+    .then(async () => {
     // Cleanup old trash items (older than 60 days)
     (0, storage_1.cleanupOldTrash)();
     (0, backups_1.startVaultBackupScheduler)();
@@ -340,7 +342,8 @@ electron_1.app.whenReady().then(async () => {
         startupUpdateCheckRan = true;
         void (0, updates_1.checkForUpdates)();
     }
-}).catch((error) => {
+})
+    .catch((error) => {
     console.error("Vaulty startup failed:", error);
     electron_1.dialog.showErrorBox("Vaulty could not start", error instanceof Error ? error.message : String(error));
     electron_1.app.quit();

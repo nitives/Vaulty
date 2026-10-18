@@ -155,14 +155,17 @@ function parsePulseDefinition(raw) {
         const extractRaw = requireRecord(stepObj, "extract", `flow step ${index + 1}`);
         const extract = {};
         for (const [key, rawExtract] of Object.entries(extractRaw)) {
-            if (!rawExtract || typeof rawExtract !== "object" || Array.isArray(rawExtract)) {
+            if (!rawExtract ||
+                typeof rawExtract !== "object" ||
+                Array.isArray(rawExtract)) {
                 throw new Error(`Invalid extract config for "${key}" in flow step ${index + 1}`);
             }
             const extractObj = rawExtract;
             const select = typeof extractObj.select === "string" && extractObj.select.trim()
                 ? extractObj.select.trim()
                 : undefined;
-            const template = typeof extractObj.template === "string" && extractObj.template.length > 0
+            const template = typeof extractObj.template === "string" &&
+                extractObj.template.length > 0
                 ? extractObj.template
                 : undefined;
             if (!select && !template) {
@@ -180,13 +183,16 @@ function parsePulseDefinition(raw) {
                 }
                 fields = {};
                 for (const [fieldName, rawField] of Object.entries(extractObj.fields)) {
-                    if (!rawField || typeof rawField !== "object" || Array.isArray(rawField)) {
+                    if (!rawField ||
+                        typeof rawField !== "object" ||
+                        Array.isArray(rawField)) {
                         throw new Error(`Invalid field config "${fieldName}" for "${key}" in flow step ${index + 1}`);
                     }
                     const fieldObj = rawField;
                     fields[fieldName] = {
                         select: requireString(fieldObj, "select", `extract "${key}" field "${fieldName}"`),
-                        attribute: typeof fieldObj.attribute === "string" && fieldObj.attribute.trim()
+                        attribute: typeof fieldObj.attribute === "string" &&
+                            fieldObj.attribute.trim()
                             ? fieldObj.attribute.trim()
                             : "innerText",
                         required: typeof fieldObj.required === "boolean" ? fieldObj.required : true,
@@ -204,9 +210,7 @@ function parsePulseDefinition(raw) {
                         : undefined,
                 prefix: typeof extractObj.prefix === "string" ? extractObj.prefix : undefined,
                 suffix: typeof extractObj.suffix === "string" ? extractObj.suffix : undefined,
-                required: typeof extractObj.required === "boolean"
-                    ? extractObj.required
-                    : true,
+                required: typeof extractObj.required === "boolean" ? extractObj.required : true,
                 all: typeof extractObj.all === "boolean" ? extractObj.all : false,
                 joinWith: typeof extractObj.joinWith === "string"
                     ? extractObj.joinWith

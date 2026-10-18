@@ -27,9 +27,7 @@ function resolveVaultProtocolPath(requestUrl) {
     const pathPart = decodeURIComponent(url.pathname).replace(/^\//, "");
     const rawRelativePath = hostPart ? `${hostPart}/${pathPart}` : pathPart;
     const cleaned = rawRelativePath.trim().replace(/\\/g, "/");
-    if (!cleaned ||
-        cleaned.startsWith("/") ||
-        /^[a-zA-Z]:/.test(cleaned)) {
+    if (!cleaned || cleaned.startsWith("/") || /^[a-zA-Z]:/.test(cleaned)) {
         return null;
     }
     const normalized = path_1.default.posix.normalize(cleaned);
@@ -44,7 +42,8 @@ function resolveVaultProtocolPath(requestUrl) {
     }
     const vaultRoot = path_1.default.resolve((0, paths_1.getVaultyDataPath)());
     const filePath = path_1.default.resolve(vaultRoot, normalized);
-    if (filePath === vaultRoot || !filePath.startsWith(`${vaultRoot}${path_1.default.sep}`)) {
+    if (filePath === vaultRoot ||
+        !filePath.startsWith(`${vaultRoot}${path_1.default.sep}`)) {
         return null;
     }
     return filePath;

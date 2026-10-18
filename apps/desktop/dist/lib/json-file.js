@@ -10,7 +10,9 @@ const node_crypto_1 = require("node:crypto");
 function writeJsonFile(filePath, value) {
     const temporaryPath = `${filePath}.${(0, node_crypto_1.randomUUID)()}.tmp`;
     try {
-        node_fs_1.default.writeFileSync(temporaryPath, JSON.stringify(value, null, 2), { flag: "wx" });
+        node_fs_1.default.writeFileSync(temporaryPath, JSON.stringify(value, null, 2), {
+            flag: "wx",
+        });
         node_fs_1.default.renameSync(temporaryPath, filePath);
     }
     finally {

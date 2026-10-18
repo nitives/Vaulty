@@ -18,9 +18,16 @@ let isDownloading = false;
 let isInstalling = false;
 let availableVersion;
 let downloadedVersion;
-let latestStatus = { state: "idle", currentVersion: electron_1.app.getVersion() };
+let latestStatus = {
+    state: "idle",
+    currentVersion: electron_1.app.getVersion(),
+};
 function publishStatus(status) {
-    latestStatus = { ...status, currentVersion: electron_1.app.getVersion(), manualInstall: process.platform === "darwin" };
+    latestStatus = {
+        ...status,
+        currentVersion: electron_1.app.getVersion(),
+        manualInstall: process.platform === "darwin",
+    };
     const win = getMainWindow();
     if (win && !win.isDestroyed())
         win.webContents.send(UPDATE_STATUS_CHANNEL, latestStatus);
@@ -41,11 +48,18 @@ function reportError(error) {
     publishStatus({ state: "error", availableVersion, message });
 }
 function updatesDisabledInDev() {
-    publishStatus({ state: "disabled-in-dev", message: "Automatic updates are available in installed builds." });
+    publishStatus({
+        state: "disabled-in-dev",
+        message: "Automatic updates are available in installed builds.",
+    });
     return { status: "disabled-in-dev" };
 }
 function readyStatus() {
-    publishStatus({ state: "downloaded", availableVersion: downloadedVersion, message: "Update ready. Restart to update." });
+    publishStatus({
+        state: "downloaded",
+        availableVersion: downloadedVersion,
+        message: "Update ready. Restart to update.",
+    });
 }
 function setupAutoUpdates(getWindow, onQuitting) {
     getMainWindow = getWindow;
@@ -68,8 +82,17 @@ function setupAutoUpdates(getWindow, onQuitting) {
         availableVersion = info.version;
         isDownloading = process.platform !== "darwin";
         publishStatus(process.platform === "darwin"
-            ? { state: "update-available", availableVersion, message: "Update available. Download the latest installer to update Vaulty." }
-            : { state: "downloading", availableVersion, percent: 0, message: "Downloading update in the background…" });
+            ? {
+                state: "update-available",
+                availableVersion,
+                message: "Update available. Download the latest installer to update Vaulty.",
+            }
+            : {
+                state: "downloading",
+                availableVersion,
+                percent: 0,
+                message: "Downloading update in the background…",
+            });
     });
     electron_updater_1.autoUpdater.on("update-not-available", () => {
         if (downloadedVersion)
@@ -78,7 +101,12 @@ function setupAutoUpdates(getWindow, onQuitting) {
             publishStatus({ state: "no-update", message: "Vaulty is up to date." });
     });
     electron_updater_1.autoUpdater.on("download-progress", (progress) => {
-        publishStatus({ ...progress, state: "downloading", availableVersion, message: "Downloading update in the background…" });
+        publishStatus({
+            ...progress,
+            state: "downloading",
+            availableVersion,
+            message: "Downloading update in the background…",
+        });
     });
     electron_updater_1.autoUpdater.on("update-downloaded", (info) => {
         if (process.platform === "darwin")
@@ -89,9 +117,13 @@ function setupAutoUpdates(getWindow, onQuitting) {
     });
     electron_updater_1.autoUpdater.on("error", reportError);
     if (electron_1.app.isPackaged) {
-        const timer = setInterval(() => { void checkForUpdates(); }, CHECK_INTERVAL_MS);
+        const timer = setInterval(() => {
+            void checkForUpdates();
+        }, CHECK_INTERVAL_MS);
         timer.unref();
-        const onResume = () => { void checkForUpdates(); };
+        const onResume = () => {
+            void checkForUpdates();
+        };
         electron_1.powerMonitor.on("resume", onResume);
         electron_1.app.once("before-quit", () => {
             clearInterval(timer);
@@ -99,8 +131,12 @@ function setupAutoUpdates(getWindow, onQuitting) {
         });
     }
 }
-function getUpdateStatus() { return latestStatus; }
-function canCheckForUpdates() { return electron_1.app.isPackaged; }
+function getUpdateStatus() {
+    return latestStatus;
+}
+function canCheckForUpdates() {
+    return electron_1.app.isPackaged;
+}
 async function checkForUpdates() {
     if (!canCheckForUpdates())
         return updatesDisabledInDev();
@@ -116,7 +152,14 @@ async function checkForUpdates() {
         const result = await electron_updater_1.autoUpdater.checkForUpdates();
         // electron-updater exposes a separate promise for auto-downloads. Always handle rejection.
         void result?.downloadPromise?.catch(reportError);
-        return { status: result?.isUpdateAvailable ? (process.platform === "darwin" ? "update-available" : "downloading") : "no-update", version: result?.updateInfo.version };
+        return {
+            status: result?.isUpdateAvailable
+                ? process.platform === "darwin"
+                    ? "update-available"
+                    : "downloading"
+                : "no-update",
+            version: result?.updateInfo.version,
+        };
     }
     catch (error) {
         reportError(error);
@@ -127,7 +170,9 @@ async function checkForUpdates() {
     }
 }
 // Retained for older renderer bridges. A retry checks the feed and resumes a cached download.
-async function downloadUpdate() { await checkForUpdates(); }
+async function downloadUpdate() {
+    await checkForUpdates();
+}
 async function quitAndInstall() {
     if (!canCheckForUpdates()) {
         updatesDisabledInDev();
@@ -152,7 +197,11 @@ async function quitAndInstall() {
     if (!downloadedVersion)
         return { ok: false, reason: "not-ready" };
     isInstalling = true;
-    publishStatus({ state: "installing", availableVersion: downloadedVersion, message: "Restarting to update…" });
+    publishStatus({
+        state: "installing",
+        availableVersion: downloadedVersion,
+        message: "Restarting to update…",
+    });
     try {
         // Close-to-tray must not intercept updater shutdown. before-quit stops Vaulty's utility server.
         markQuitting?.(true);
