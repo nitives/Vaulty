@@ -7,7 +7,6 @@ import {
   sfFolder,
   sfTextPage,
   sfXmark,
-  sfPlus,
   sfPencil,
 } from "@bradleyhodges/sfsymbols";
 import {

@@ -2,12 +2,7 @@
 
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
-import {
-  sfFolder,
-  sfRectangle3Group,
-  sfTextPage,
-  sfXmark,
-} from "@bradleyhodges/sfsymbols";
+import { sfRectangle3Group } from "@bradleyhodges/sfsymbols";
 import { ItemCard, type Item, type ItemCardProps } from "../items/ItemCard";
 import { BoardSourcesDialog } from "./BoardSourcesDialog";
 import { filterBoardItems, getBoardPreferences } from "@/lib/boards";
@@ -100,26 +95,6 @@ export function BoardsView({
     () => filterBoardItems(items, preferences, pages, folders),
     [items, preferences, pages, folders],
   );
-  const sources =
-    preferences.sourceMode === "selected"
-      ? [
-          ...preferences.folderIds.map((id) => ({
-            id,
-            key: "folderIds" as const,
-            name:
-              folders.find((folder) => folder.id === id)?.name ??
-              "Deleted folder",
-            icon: sfFolder,
-          })),
-          ...preferences.pageIds.map((id) => ({
-            id,
-            key: "pageIds" as const,
-            name: pages.find((page) => page.id === id)?.name ?? "Deleted page",
-            icon: sfTextPage,
-          })),
-        ]
-      : [];
-
   return (
     <section className={styles.board} aria-label="Boards">
       <header className={styles.header}>
