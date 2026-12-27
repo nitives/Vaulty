@@ -21,6 +21,8 @@ import {
 
 const LIVE_SYNC_DEBOUNCE_MS = 350;
 const FULL_RECONCILE_INTERVAL_MS = 5 * 60 * 1000;
+const REALTIME_RETRY_INITIAL_MS = 5_000;
+const REALTIME_RETRY_MAX_MS = 60_000;
 type LiveSyncMode = "pull" | "full" | "initialize";
 
 function prioritizeSyncMode(
@@ -86,6 +88,10 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     let unsubscribe: (() => void) | undefined;
     let reconcileInterval: number | undefined;
     let syncTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryDelay = REALTIME_RETRY_INITIAL_MS;
+    let realtimeNeedsRetry = false;
+    let connecting = false;
     let pendingMode: LiveSyncMode | null = null;
     let draining = false;
     let starting = false;
@@ -145,6 +151,56 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       }, LIVE_SYNC_DEBOUNCE_MS);
     };
 
+    const scheduleRealtimeRetry = () => {
+      realtimeNeedsRetry = true;
+      if (disposed || retryTimer !== undefined) return;
+      retryTimer = setTimeout(() => {
+        retryTimer = undefined;
+        void retryRealtime();
+      }, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, REALTIME_RETRY_MAX_MS);
+    };
+
+    const connectRealtime = async () => {
+      if (disposed || connecting || !navigator.onLine) return;
+      connecting = true;
+      realtimeNeedsRetry = false;
+      try {
+        unsubscribe?.();
+        unsubscribe = undefined;
+        const cleanup = await subscribeToVaultRecordChanges(
+          schedulePull,
+          subscriptionController.signal,
+          scheduleRealtimeRetry,
+        );
+        if (disposed) {
+          cleanup();
+          return;
+        }
+        unsubscribe = cleanup;
+        retryDelay = REALTIME_RETRY_INITIAL_MS;
+      } catch (err) {
+        if (!disposed) {
+          console.warn("Vaulty realtime is unavailable; periodic sync will continue:", err);
+          scheduleRealtimeRetry();
+        }
+      } finally {
+        connecting = false;
+      }
+    };
+
+    const retryRealtime = async () => {
+      if (disposed || !navigator.onLine) return;
+      try {
+        const entitlements = await getBillingEntitlements();
+        if (!disposed && hasBillingSyncAccess(entitlements)) {
+          await connectRealtime();
+        }
+      } catch {
+        scheduleRealtimeRetry();
+      }
+    };
+
     const startLiveSync = async () => {
       if (disposed || starting || !navigator.onLine) return;
       starting = true;
@@ -154,18 +210,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        try {
-          unsubscribe = await subscribeToVaultRecordChanges(
-            schedulePull,
-            subscriptionController.signal,
-          );
-        } catch (err) {
-          if (disposed) return;
-          console.error(
-            "Vaulty realtime is unavailable; periodic sync will continue:",
-            err,
-          );
-        }
+        await connectRealtime();
 
         if (disposed) {
           unsubscribe?.();
@@ -191,6 +236,11 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       } else {
         void startLiveSync();
       }
+      if (realtimeNeedsRetry) {
+        if (retryTimer !== undefined) clearTimeout(retryTimer);
+        retryTimer = undefined;
+        void retryRealtime();
+      }
     };
     window.addEventListener("online", handleOnline);
     void startLiveSync();
@@ -201,6 +251,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       if (syncTimer) {
         clearTimeout(syncTimer);
       }
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
       if (reconcileInterval) {
         window.clearInterval(reconcileInterval);
       }

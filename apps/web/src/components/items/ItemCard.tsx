@@ -52,6 +52,7 @@ export interface DeleteItemOptions {
 
 export interface ItemCardProps {
   item: Item;
+  variant?: "feed" | "board";
   onTagClick?: (tag: string) => void;
   onUpdateTags?: (id: string, newTags: string[]) => void;
   onDelete?: (id: string, options?: DeleteItemOptions) => void;
@@ -95,6 +96,7 @@ interface ImageTileProps {
   index: number;
   extraCount: number;
   onOpen: (imagePath: string) => void;
+  fillWidth?: boolean;
 }
 
 function ImageTile({
@@ -103,6 +105,7 @@ function ImageTile({
   index,
   extraCount,
   onOpen,
+  fillWidth = false,
 }: ImageTileProps) {
   const imageUrl = useResolvedMediaUrl(imagePath);
 
@@ -114,6 +117,7 @@ function ImageTile({
         "relative block overflow-hidden bg-black/5 text-left dark:bg-white/5",
         "cursor-pointer transition-opacity hover:opacity-90",
         imageCount === 1 ? "max-w-full rounded-[12px]" : "aspect-[4/3]",
+        fillWidth && "w-full",
       )}
       aria-label={`Open saved image ${index + 1}`}
     >
@@ -124,7 +128,9 @@ function ImageTile({
           alt={`Saved image ${index + 1}`}
           className={clsx(
             imageCount === 1
-              ? "block max-h-[300px] max-w-full object-contain"
+              ? fillWidth
+                ? "block h-auto w-full"
+                : "block max-h-[300px] max-w-full object-contain"
               : "h-full w-full object-cover",
           )}
         />
@@ -147,6 +153,7 @@ function ImageTile({
 
 export function ItemCard({
   item,
+  variant = "feed",
   onTagClick,
   onUpdateTags,
   onDelete,
@@ -157,7 +164,7 @@ export function ItemCard({
   const [isHovered, setIsHovered] = useState(false);
   const [isShiftHeld, setIsShiftHeld] = useState(false);
   useEffect(() => {
-    if (!isHovered) return;
+    if (variant !== "feed" || !isHovered) return;
     const updateShift = (event: KeyboardEvent) =>
       setIsShiftHeld(event.shiftKey);
     const clearShift = () => setIsShiftHeld(false);
@@ -174,7 +181,7 @@ export function ItemCard({
       window.removeEventListener("blur", clearShift);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [isHovered]);
+  }, [isHovered, variant]);
   const [isEditing, setIsEditing] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{
@@ -264,10 +271,18 @@ export function ItemCard({
     setIsEditing(false);
   };
 
+  const isBoardTextCard =
+    variant === "board" && (item.type === "note" || item.type === "reminder");
+
   return (
     <article
-      className="group relative flex gap-3 rounded-xl p-1.5 transition-colors"
+      data-item-type={item.type}
+      className={clsx(
+        "group relative flex min-w-0 gap-3 transition-colors",
+        variant === "feed" && "rounded-xl p-1.5",
+      )}
       onPointerEnter={(event) => {
+        if (variant !== "feed") return;
         setIsHovered(true);
         setIsShiftHeld(event.shiftKey);
       }}
@@ -292,7 +307,7 @@ export function ItemCard({
 
       {/* Content */}
       <div className="min-w-0 flex-1">
-        {/* Header: type label + timestamp */}
+        {/* Timestamp */}
         <div className="flex items-center gap-2">
           <span
             data-vaulty-hierarchy="secondary"
@@ -309,159 +324,171 @@ export function ItemCard({
           </span>
         </div>
 
-        {/* Text content */}
-        {(showContent || isEditing) && (
-          <div className="mt-2">
-            {isEditing ? (
-              <div className="flex flex-col gap-2 mt-2 w-full">
-                <textarea
-                  value={editContent}
-                  onChange={(e) => setEditContent(e.target.value)}
-                  className="w-full resize rounded-lg border border-white/5 dark:border-white/5 bg-white dark:bg-neutral-800 p-2 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400  focus:ring-1 focus:ring-white/0 outline-none"
-                  rows={4}
-                  autoFocus
-                />
-                <div className="flex justify-end gap-2">
-                  <button
-                    onClick={() => {
-                      setEditContent(showContent ? item.content : "");
-                      setIsEditing(false);
-                    }}
-                    className={clsx(buttonStyles.base)}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleSaveEdit}
-                    className={clsx(buttonStyles.primary)}
-                  >
-                    Save
-                  </button>
+        <div
+          style={{
+            borderWidth: isBoardTextCard ? "var(--hairline)" : undefined,
+          }}
+          className={
+            isBoardTextCard
+              ? "mt-2 rounded-xl border border-black/[0.07] bg-amber-50/70 p-1 px-2 shadow-xs dark:border-white/[0.08] dark:bg-amber-100/[0.035]"
+              : undefined
+          }
+        >
+          {/* Text content */}
+          {(showContent || isEditing) && (
+            <div className={isBoardTextCard ? undefined : "mt-2"}>
+              {isEditing ? (
+                <div className="flex flex-col gap-2 mt-2 w-full">
+                  <textarea
+                    value={editContent}
+                    onChange={(e) => setEditContent(e.target.value)}
+                    className="w-full resize rounded-lg border border-white/5 dark:border-white/5 bg-white dark:bg-neutral-800 p-2 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400  focus:ring-1 focus:ring-white/0 outline-none"
+                    rows={4}
+                    autoFocus
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => {
+                        setEditContent(showContent ? item.content : "");
+                        setIsEditing(false);
+                      }}
+                      className={clsx(buttonStyles.base)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleSaveEdit}
+                      className={clsx(buttonStyles.primary)}
+                    >
+                      Save
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ) : isLink ? (
-              <LinkWidget item={item} />
-            ) : (
-              <div className="text-sm text-neutral-700 dark:text-neutral-300 break-words">
-                {renderMarkdown(item.content, {
-                  onTaskToggle: onEdit ? handleTaskToggle : undefined,
-                })}
-              </div>
-            )}
-          </div>
-        )}
+              ) : isLink ? (
+                <LinkWidget item={item} fullWidth={variant === "board"} />
+              ) : (
+                <div className="text-sm text-neutral-700 dark:text-neutral-300 break-words">
+                  {renderMarkdown(item.content, {
+                    onTaskToggle: onEdit ? handleTaskToggle : undefined,
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Image / Video / Audio */}
-        {isImage && imagePaths.length > 0 && (
-          <div
-            className={clsx(
-              "mt-2 overflow-hidden rounded-[12px]",
-              imagePaths.length === 1
-                ? "max-w-md"
-                : "grid max-w-2xl grid-cols-2 gap-1",
-            )}
-          >
-            {imagePaths.slice(0, 4).map((imagePath, index) => {
-              const extraCount = imagePaths.length - 4;
-
-              return (
-                <ImageTile
-                  key={`${imagePath}-${index}`}
-                  imagePath={imagePath}
-                  imageCount={imagePaths.length}
-                  index={index}
-                  extraCount={extraCount}
-                  onOpen={setSelectedImagePath}
-                />
-              );
-            })}
-            <Lightbox
-              isOpen={selectedImagePath !== null && Boolean(selectedImageUrl)}
-              onClose={() => setSelectedImagePath(null)}
-              imageUrl={selectedImageUrl}
-              alt="Saved image"
-            />
-          </div>
-        )}
-        {/* Image Filename */}
-        {settings.showImageFileName && isImage && imagePaths.length > 0 && (
-          <div className="mt-2 text-sm text-black/50 dark:text-white/50 mb-2">
-            {item.content}
-          </div>
-        )}
-
-        {isAudio && item.imageUrl && (
-          <AudioWidget item={item} audioUrl={item.imageUrl} />
-        )}
-
-        {isVideo && item.imageUrl && <VideoCard item={item} />}
-
-        {/* Reminder */}
-        {isReminder && item.reminder && (
-          <div className="mt-1 flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* Image / Video / Audio */}
+          {isImage && imagePaths.length > 0 && (
+            <div
+              className={clsx(
+                "mt-2 overflow-hidden rounded-[12px]",
+                imagePaths.length === 1
+                  ? "max-w-md"
+                  : "grid max-w-2xl grid-cols-2 gap-1",
+              )}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span>Reminder: {item.reminder.toLocaleDateString()}</span>
-          </div>
-        )}
+              {imagePaths.slice(0, 4).map((imagePath, index) => {
+                const extraCount = imagePaths.length - 4;
 
-        {/* Tags */}
-        {(item.tags.length > 0 || isEditing || isAddingTag) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1 group/tags">
-            {item.tags.map((tag) => (
-              <Tags
-                key={tag}
-                tag={tag}
-                onTagClick={onTagClick}
-                onUpdateTags={onUpdateTags}
-                handleRemoveTag={handleRemoveTag}
+                return (
+                  <ImageTile
+                    key={`${imagePath}-${index}`}
+                    imagePath={imagePath}
+                    imageCount={imagePaths.length}
+                    index={index}
+                    extraCount={extraCount}
+                    onOpen={setSelectedImagePath}
+                    fillWidth={variant === "board"}
+                  />
+                );
+              })}
+              <Lightbox
+                isOpen={selectedImagePath !== null && Boolean(selectedImageUrl)}
+                onClose={() => setSelectedImagePath(null)}
+                imageUrl={selectedImageUrl}
+                alt="Saved image"
               />
-            ))}
+            </div>
+          )}
+          {/* Image Filename */}
+          {settings.showImageFileName && isImage && imagePaths.length > 0 && (
+            <div className="mt-2 text-sm text-black/50 dark:text-white/50 mb-2">
+              {item.content}
+            </div>
+          )}
 
-            {onUpdateTags && isAddingTag ? (
-              <div className="flex items-center ml-1">
-                <input
-                  ref={tagInputRef}
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleAddTag();
-                    if (e.key === "Escape") {
-                      setIsAddingTag(false);
-                      setTagInput("");
-                    }
-                  }}
-                  onBlur={handleAddTag}
-                  className="w-20 rounded border border-white/5 bg-black/5 dark:bg-white/5 px-1 text-xs text-black/50 dark:text-white/50 outline-none focus:ring-1 focus:ring-neutral-500/30"
-                  placeholder="tag"
+          {isAudio && item.imageUrl && (
+            <AudioWidget item={item} audioUrl={item.imageUrl} />
+          )}
+
+          {isVideo && item.imageUrl && <VideoCard item={item} />}
+
+          {/* Reminder */}
+          {isReminder && item.reminder && (
+            <div className="mt-1 flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
-              </div>
-            ) : null}
+              </svg>
+              <span>Reminder: {item.reminder.toLocaleDateString()}</span>
+            </div>
+          )}
 
-            {onUpdateTags && !isAddingTag && (
-              <AddTagButton
-                isEditing={isEditing}
-                setIsAddingTag={setIsAddingTag}
-              />
-            )}
-          </div>
-        )}
+          {/* Tags */}
+          {(item.tags.length > 0 || isEditing || isAddingTag) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1 group/tags">
+              {item.tags.map((tag) => (
+                <Tags
+                  key={tag}
+                  tag={tag}
+                  onTagClick={onTagClick}
+                  onUpdateTags={onUpdateTags}
+                  handleRemoveTag={handleRemoveTag}
+                />
+              ))}
+
+              {onUpdateTags && isAddingTag ? (
+                <div className="flex items-center ml-1">
+                  <input
+                    ref={tagInputRef}
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleAddTag();
+                      if (e.key === "Escape") {
+                        setIsAddingTag(false);
+                        setTagInput("");
+                      }
+                    }}
+                    onBlur={handleAddTag}
+                    className="w-20 rounded border border-white/5 bg-black/5 dark:bg-white/5 px-1 text-xs text-black/50 dark:text-white/50 outline-none focus:ring-1 focus:ring-neutral-500/30"
+                    placeholder="tag"
+                  />
+                </div>
+              ) : null}
+
+              {onUpdateTags && !isAddingTag && (
+                <AddTagButton
+                  isEditing={isEditing}
+                  setIsAddingTag={setIsAddingTag}
+                />
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* More menu - appears on hover */}
-      <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-        {isHovered && isShiftHeld && onDelete && (
+      <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        {variant === "feed" && isHovered && isShiftHeld && onDelete && (
           <button
             type="button"
             aria-label="Delete immediately"
@@ -477,6 +504,7 @@ export function ItemCard({
         )}
         <DropdownMenu
           trigger={<SFIcon icon={sfEllipsis} size={12} />}
+          hideTrigger={variant === "board"}
           isOpen={isMenuOpen}
           onOpenChange={handleMenuOpenChange}
           position={menuPosition}

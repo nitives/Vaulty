@@ -677,13 +677,13 @@ export function useItems(view?: ItemViewControls) {
 
   const displayItems = useMemo(() => {
     const pos = settings.inputBarPosition ?? "bottom";
-    if (pos === "bottom") {
+    if (pos === "bottom" && activeFilter !== "boards") {
       // Keep newest items (or best search matches) nearest the bottom input.
       return [...filteredItems].reverse();
     }
     // Top mode keeps newest items or best matches first.
     return filteredItems;
-  }, [filteredItems, settings.inputBarPosition]);
+  }, [filteredItems, settings.inputBarPosition, activeFilter]);
 
   return {
     items,

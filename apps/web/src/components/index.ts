@@ -6,6 +6,7 @@ export { SidebarIcon } from "./sidebar/SidebarIcon";
 export { ItemCard, type Item } from "./items/ItemCard";
 export { ItemList } from "./items/ItemList";
 export { Feed } from "./feed/Feed";
+export { BoardsView } from "./boards/BoardsView";
 
 // -- Layout --
 export { InputBar } from "./layout/InputBar";

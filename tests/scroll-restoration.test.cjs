@@ -231,3 +231,20 @@ test('top-positioned search stays at the top and tab switches preserve saved sea
   h.selectTab('two'); h.render('dog'); h.flush();
   assert.equal(h.el.scrollTop, 1_800);
 });
+
+test('Boards starts at the top and does not pin to the bottom when cards grow', () => {
+  const h = pageHarness('bottom');
+  h.render(); h.flush();
+  assert.equal(h.el.scrollTop, 11_400);
+  h.view.activeFilter = 'boards';
+  h.render(); h.flush();
+  assert.equal(h.el.scrollTop, 0);
+  h.scroll(400);
+  h.resize(15_000);
+  assert.equal(h.el.scrollTop, 400);
+  h.render('workspace'); h.flush();
+  assert.equal(h.el.scrollTop, 0);
+  h.view.activeFilter = 'all';
+  h.render(); h.flush();
+  assert.equal(h.el.scrollTop, 14_400);
+});

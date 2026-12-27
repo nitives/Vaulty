@@ -10,6 +10,7 @@ import {
 } from "react";
 import { pushCollectionRecords } from "@/lib/sync";
 import { getElectronAPI as getElectronAPIBase } from "@/lib/electron";
+import type { BoardPreferences } from "@/lib/boards";
 
 // -- Settings schema --
 // Add new settings fields here. Every field must be optional so the
@@ -38,6 +39,7 @@ export type VaultBackupFrequency = "off" | "hourly" | "daily" | "weekly";
 export type VaultBackupRetention = number | "infinite";
 
 export interface AppSettings {
+  boards?: BoardPreferences;
   transparency?: boolean;
   titlebarTransparent?: boolean;
   backgroundMaterial?: "mica" | "acrylic";

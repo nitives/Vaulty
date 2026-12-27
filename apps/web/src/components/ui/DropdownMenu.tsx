@@ -16,6 +16,7 @@ export interface DropdownMenuItem {
 
 interface DropdownMenuProps {
   trigger: ReactNode;
+  hideTrigger?: boolean;
   items: DropdownMenuItem[];
   align?: "left" | "right";
   isOpen: boolean;
@@ -25,6 +26,7 @@ interface DropdownMenuProps {
 
 export function DropdownMenu({
   trigger,
+  hideTrigger = false,
   items,
   align = "right",
   isOpen,
@@ -40,8 +42,8 @@ export function DropdownMenu({
       if (
         menuRef.current &&
         !menuRef.current.contains(event.target as Node) &&
-        triggerRef.current &&
-        !triggerRef.current.contains(event.target as Node)
+        (!triggerRef.current ||
+          !triggerRef.current.contains(event.target as Node))
       ) {
         onOpenChange(false);
       }
@@ -145,17 +147,19 @@ export function DropdownMenu({
 
   return (
     <div className="relative">
-      <button
-        id="item-dropdown-menu-trigger"
-        ref={triggerRef}
-        onClick={() => onOpenChange(!isOpen)}
-        className="rounded-[10px] size-7 flex items-center justify-center cursor-pointer text-black/50 transition-colors hover:bg-black/5 hover:text-black dark:hover:bg-white/5 dark:text-white/50 dark:hover:text-white"
-        aria-label="More options"
-        aria-expanded={isOpen}
-        aria-haspopup="true"
-      >
-        {trigger}
-      </button>
+      {!hideTrigger && (
+        <button
+          id="item-dropdown-menu-trigger"
+          ref={triggerRef}
+          onClick={() => onOpenChange(!isOpen)}
+          className="rounded-[10px] size-7 flex items-center justify-center cursor-pointer text-black/50 transition-colors hover:bg-black/5 hover:text-black dark:hover:bg-white/5 dark:text-white/50 dark:hover:text-white"
+          aria-label="More options"
+          aria-expanded={isOpen}
+          aria-haspopup="true"
+        >
+          {trigger}
+        </button>
+      )}
 
       {menu && (position ? createPortal(menu, document.body) : menu)}
     </div>

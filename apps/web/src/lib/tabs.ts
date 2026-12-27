@@ -128,6 +128,7 @@ const FILTER_LABELS: Record<string, string> = {
   videos: "Videos",
   reminders: "Reminders",
   feeds: "Feeds",
+  boards: "Boards",
 };
 export function tabTitle(
   tab: VaultTab,

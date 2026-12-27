@@ -15,6 +15,7 @@ import {
   sfPhoto,
   sfLink,
   sfWaveform,
+  sfRectangle3Group,
 } from "@bradleyhodges/sfsymbols";
 import {
   useEffect,
@@ -57,6 +58,7 @@ import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 import { getSidebarEntries, moveSidebarEntry } from "@/lib/sidebar-order";
 import { SidebarDropZone } from "./SidebarDropZone";
 import { ViewSelector } from "./view/ViewSelector";
+import { addBoardSource, getBoardPreferences } from "@/lib/boards";
 
 interface SidebarProps {
   activeFilter: string;
@@ -65,6 +67,7 @@ interface SidebarProps {
   items: Item[];
   unseenPulseCount?: number;
   onPagesChange?: (pages: Page[]) => void;
+  onFoldersChange?: (folders: Folder[]) => void;
 }
 
 const filters = [
@@ -115,8 +118,9 @@ export function Sidebar({
   items,
   unseenPulseCount = 0,
   onPagesChange,
+  onFoldersChange,
 }: SidebarProps) {
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const showSidebarIcons = settings.showSidebarIcons ?? true;
   const [isLoading, setIsLoading] = useState(true);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -310,6 +314,10 @@ export function Sidebar({
   useEffect(() => {
     if (!isLoading) onPagesChange?.(pages);
   }, [isLoading, pages, onPagesChange]);
+
+  useEffect(() => {
+    if (!isLoading) onFoldersChange?.(folders);
+  }, [isLoading, folders, onFoldersChange]);
 
   const toggleFolder = (folderId: string) => {
     setExpandedFolders((prev) => {
@@ -764,6 +772,21 @@ export function Sidebar({
         y={contextMenu.y}
         onClose={() => setContextMenu((prev) => ({ ...prev, isOpen: false }))}
         items={[
+          {
+            label: "Add to Boards",
+            icon: sfRectangle3Group,
+            onClick: () => {
+              if (!contextMenu.targetId || !contextMenu.targetType) return;
+              update({
+                boards: addBoardSource(
+                  getBoardPreferences(settings.boards),
+                  contextMenu.targetType,
+                  contextMenu.targetId,
+                ),
+              });
+              onFilterChange("boards");
+            },
+          },
           ...(contextMenu.targetType === "folder" && contextMenu.targetId
             ? [
                 {

@@ -32,9 +32,9 @@ function harness({ session, removal } = {}) {
       channels.push(channel);
       channel.subscribe = (callback) => {
         channel.state = 'joining';
-        channel.reportStatus = (status) => {
+        channel.reportStatus = (status, error) => {
           if (status === 'SUBSCRIBED') channel.state = 'joined';
-          callback(status);
+          callback(status, error);
         };
         return channel;
       };
@@ -159,4 +159,28 @@ test('failed and timed-out joins clear timers and remove their channels', async 
     assert.equal(h.timers.size, 0);
     assert.equal(h.client.getChannels().length, 0);
   }
+});
+
+test('join failures retain the SDK error and connected channels report a disconnect once', async () => {
+  const h = harness();
+  const cause = new Error('join rejected');
+  const pending = h.subscribe(() => {});
+  const rejected = assert.rejects(pending, (error) => {
+    assert.match(error.message, /CHANNEL_ERROR.*join rejected/);
+    assert.equal(error.cause, cause);
+    return true;
+  });
+  await settle();
+  h.channels[0].reportStatus('CHANNEL_ERROR', cause);
+  await rejected;
+
+  let disconnects = 0;
+  const connected = h.subscribe(() => {}, undefined, () => { disconnects += 1; });
+  await settle();
+  h.channels[1].reportStatus('SUBSCRIBED');
+  const cleanup = await connected;
+  h.channels[1].reportStatus('CHANNEL_ERROR');
+  h.channels[1].reportStatus('CLOSED');
+  assert.equal(disconnects, 1);
+  cleanup();
 });

@@ -1,4 +1,4 @@
-import { sfHouse, sfNewspaper, sfCircleDashed } from "@bradleyhodges/sfsymbols";
+import { sfHouse, sfNewspaper, sfRectangle3Group } from "@bradleyhodges/sfsymbols";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import sidebarStyles from "@/styles/modules/Sidebar.module.css";
 
@@ -11,8 +11,7 @@ interface ViewSelectorProps {
 const views = [
   { id: "home", label: "Home", icon: sfHouse, filter: "all" },
   { id: "feeds", label: "Feeds", icon: sfNewspaper, filter: "feeds" },
-  { id: "coming-soon1", label: "Coming Soon", icon: sfCircleDashed },
-  { id: "coming-soon2", label: "Coming Soon", icon: sfCircleDashed },
+  { id: "boards", label: "Boards", icon: sfRectangle3Group, filter: "boards" },
 ];
 
 export const ViewSelector = ({
@@ -20,7 +19,7 @@ export const ViewSelector = ({
   onFilterChange,
   unseenPulseCount = 0,
 }: ViewSelectorProps) => {
-  const activeView = activeFilter === "feeds" ? "feeds" : "home";
+  const activeView = activeFilter === "feeds" || activeFilter === "boards" ? activeFilter : "home";
 
   return (
     <div className={sidebarStyles.viewSelector} role="group" aria-label="Views">

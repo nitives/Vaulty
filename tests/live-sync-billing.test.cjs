@@ -107,6 +107,7 @@ function liveSyncHarness({ online = true, initialize, pull, subscribe } = {}) {
   const effects = [];
   const intervals = new Map();
   const timers = new Map();
+  const timerDelays = [];
   const subscriptionSignals = [];
   const errors = [];
   let timerId = 0;
@@ -155,18 +156,18 @@ function liveSyncHarness({ online = true, initialize, pull, subscribe } = {}) {
       syncVaultNow: async () => { calls.full += 1; return { success: true }; },
     },
     '@/lib/supabase': { supabaseConfig: { isConfigured: true } },
-    '@/lib/sync': { subscribeToVaultRecordChanges: async (onChange, signal) => {
+    '@/lib/sync': { subscribeToVaultRecordChanges: async (onChange, signal, onDisconnect) => {
       calls.subscribe += 1;
       recordChange = onChange;
       subscriptionSignals.push(signal);
-      if (subscribe) return subscribe(onChange, signal);
+      if (subscribe) return subscribe(onChange, signal, onDisconnect);
       return () => { calls.unsubscribe += 1; };
     } },
     '@/lib/syncAccount': { isSyncAccountCompatible: () => compatible, VAULTY_SYNC_ACCOUNT_CHANGED_EVENT: 'account-changed' },
   }, {
     window, navigator, AbortController,
-    console: { ...console, error: (...args) => errors.push(args) },
-    setTimeout(callback) { const id = ++timerId; timers.set(id, callback); return id; },
+    console: { ...console, error: (...args) => errors.push(args), warn: (...args) => errors.push(args) },
+    setTimeout(callback, delay) { const id = ++timerId; timers.set(id, callback); timerDelays.push(delay); return id; },
     clearTimeout(id) { timers.delete(id); },
   });
   function render() {
@@ -176,7 +177,7 @@ function liveSyncHarness({ online = true, initialize, pull, subscribe } = {}) {
   }
   render();
   return {
-    calls, intervals, window, navigator, subscriptionSignals, errors,
+    calls, intervals, window, navigator, subscriptionSignals, errors, timerDelays,
     replaceSession(token = session.accessToken) { session = { ...session, user: { ...session.user }, accessToken: token }; render(); },
     bindAccount(isCompatible = true) { compatible = isCompatible; window.dispatchEvent(new Event('account-changed')); },
     changeRecord() { recordChange(); },
@@ -204,6 +205,42 @@ test('new session objects and first vault binding do not restart live sync; refr
   assert.equal(h.intervals.size, 0);
   assert.equal(h.calls.unsubscribe, 2);
   h.unmount();
+});
+
+test('realtime retries failed joins with backoff and reconnects after a disconnect', async () => {
+  let attempts = 0;
+  let disconnect;
+  let cleanups = 0;
+  const h = liveSyncHarness({
+    subscribe: async (_change, _signal, onDisconnect) => {
+      attempts += 1;
+      if (attempts < 3) throw new Error('join failed');
+      disconnect = onDisconnect;
+      return () => { cleanups += 1; };
+    },
+  });
+  await settle();
+  assert.equal(h.calls.initialize, 1);
+  assert.deepEqual(h.timerDelays, [5000]);
+  h.flushTimers();
+  await settle();
+  assert.deepEqual(h.timerDelays, [5000, 10000]);
+  h.flushTimers();
+  await settle();
+  assert.equal(attempts, 3);
+  disconnect();
+  assert.deepEqual(h.timerDelays, [5000, 10000, 5000]);
+  h.navigator.onLine = false;
+  h.flushTimers();
+  await settle();
+  assert.equal(attempts, 3);
+  h.navigator.onLine = true;
+  h.window.dispatchEvent(new Event('online'));
+  await settle();
+  assert.equal(attempts, 4);
+  assert.equal(cleanups, 1);
+  h.unmount();
+  assert.equal(cleanups, 2);
 });
 
 test('unmount/token change during initialization cannot leak a reconciliation interval or overlap syncs', async () => {

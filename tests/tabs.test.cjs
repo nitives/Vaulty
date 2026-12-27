@@ -17,6 +17,18 @@ function load(file, mocks = {}, globals = {}) {
 const tabs = load('apps/web/src/lib/tabs.ts');
 const shortcuts = load('apps/desktop/lib/tab-shortcuts.ts');
 
+test('Boards restores as an independent tab and survives page reconciliation', () => {
+  let state = tabs.initialTabs();
+  state = tabs.tabsReducer(state, { type: 'filter', id: state.activeId, value: 'boards' });
+  state = tabs.tabsReducer(state, { type: 'add', id: 'home' });
+  state = tabs.tabsReducer(state, { type: 'pages', ids: [] });
+  state = tabs.parseTabSession(JSON.stringify(state));
+  assert.ok(state);
+  assert.equal(tabs.tabTitle(state.tabs[0]), 'Boards');
+  assert.equal(state.tabs[0].view.activeFilter, 'boards');
+  assert.equal(state.tabs[1].view.activeFilter, 'all');
+});
+
 test('tabs preserve independent filters, searches, tags and search visibility while sharing the library view', () => {
   let state = tabs.initialTabs();
   const edit = (type, value) => { state = tabs.tabsReducer(state, { type, id: state.activeId, value }); };

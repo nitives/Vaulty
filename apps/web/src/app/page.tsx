@@ -15,6 +15,7 @@ import {
   InputBar,
   ItemList,
   Feed,
+  BoardsView,
   Titlebar,
   SettingsScreen,
   ConfirmModal,
@@ -26,7 +27,7 @@ import { useThemeClasses } from "@/hooks/useThemeClasses";
 import { useItems } from "@/hooks/useItems";
 import { useVaultTabs } from "@/hooks/useVaultTabs";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
-import type { Page } from "@/lib/storage";
+import type { Folder, Page } from "@/lib/storage";
 import { useFeed } from "@/hooks/useFeed";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
 import { sfArrowDown, sfArrowUp } from "@bradleyhodges/sfsymbols";
@@ -75,8 +76,13 @@ export default function Home() {
   const searchVisible = tabState.active.view.searchVisible;
   const setSearchVisible = tabState.setSearchVisible;
   const [pageNames, setPageNames] = useState<Record<string, string>>({});
+  const [boardPages, setBoardPages] = useState<Page[]>([]);
+  const [boardFolders, setBoardFolders] = useState<Folder[]>([]);
+  const [boardSourcesLoaded, setBoardSourcesLoaded] = useState(false);
   const onPagesChange = useCallback(
     (pages: Page[]) => {
+      setBoardPages(pages);
+      setBoardSourcesLoaded(true);
       setPageNames(
         Object.fromEntries(pages.map((page) => [page.id, page.name])),
       );
@@ -129,7 +135,9 @@ export default function Home() {
     markSeen: markFeedItemSeen,
   } = useFeed();
   const inputBarPosition = settings.inputBarPosition ?? "bottom";
-  const browseFromBottom = inputBarPosition === "bottom";
+  const isBoards = activeFilter === "boards";
+  const hideInput = activeFilter === "feeds" || isBoards;
+  const browseFromBottom = inputBarPosition === "bottom" && !isBoards;
   const preserveSectionScroll = Boolean(
     settings.experiments?.["preserve-section-scroll"],
   );
@@ -459,6 +467,7 @@ export default function Home() {
           items={items}
           unseenPulseCount={unseenCount}
           onPagesChange={onPagesChange}
+          onFoldersChange={setBoardFolders}
         />
         {/* Inline script: runs before first paint to collapse sidebar if needed */}
         <script
@@ -522,12 +531,14 @@ export default function Home() {
           {/* Unified Input Bar */}
           {
             <div
+              inert={hideInput}
+              aria-hidden={hideInput}
               className={clsx(
                 "z-10 transition-all duration-300",
                 settings.inputBarPosition === "top"
                   ? "shrink-0 px-4 py-4"
                   : "pointer-events-none absolute bottom-0 left-0 right-0 px-4 py-4 pt-8",
-                activeFilter === "feeds" &&
+                hideInput &&
                   "h-0 overflow-hidden !p-0 opacity-0 pointer-events-none",
               )}
             >
@@ -537,7 +548,7 @@ export default function Home() {
                   settings.inputBarPosition === "top"
                     ? "max-w-4xl"
                     : "pointer-events-auto",
-                  activeFilter === "feeds" && "pointer-events-none",
+                  hideInput && "pointer-events-none",
                 )}
               >
                 {tabState.tabs.map((tab) => (
@@ -550,7 +561,8 @@ export default function Home() {
                       }
                       active={
                         tab.id === activeTabId &&
-                        tab.view.activeFilter !== "feeds"
+                        tab.view.activeFilter !== "feeds" &&
+                        tab.view.activeFilter !== "boards"
                       }
                       onSubmit={handleAddItem}
                     />
@@ -596,9 +608,10 @@ export default function Home() {
           <div
             ref={scrollRef}
             onScroll={handleScroll}
+            data-view={isBoards ? "boards" : undefined}
             className="content-area flex-1 overflow-y-auto px-1.5 py-6 flex"
           >
-            {progressiveScrollFeedBlur && (
+            {progressiveScrollFeedBlur && !isBoards && (
               <ProgressiveBlur
                 height={140}
                 steps={10}
@@ -606,13 +619,36 @@ export default function Home() {
                 className="absolute bottom-0 left-0 w-full z-5"
               />
             )}
-            <div>
+            <div
+              className={
+                isBoards
+                  ? clsx(
+                      "w-full min-w-0",
+                      (searchVisible || activeTagFilter) && "pt-14",
+                    )
+                  : undefined
+              }
+            >
               {/* Item List */}
               {activeFilter === "feeds" ? (
                 <Feed
                   items={visibleFeedItems}
                   isLoading={isFeedLoading}
                   onSeen={markFeedItemSeen}
+                />
+              ) : isBoards ? (
+                <BoardsView
+                  items={displayItems}
+                  pages={boardPages}
+                  folders={boardFolders}
+                  isLoading={isLoading || !boardSourcesLoaded}
+                  hasFilters={Boolean(searchQuery.trim() || activeTagFilter)}
+                  filterKey={`${searchQuery}:${activeTagFilter ?? ""}`}
+                  onTagClick={handleTagClick}
+                  onUpdateTags={handleUpdateTags}
+                  onDelete={handleDeleteItem}
+                  onEdit={handleEditItem}
+                  onMove={setItemToMove}
                 />
               ) : (
                 <ItemList

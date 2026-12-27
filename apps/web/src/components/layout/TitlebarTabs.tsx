@@ -13,6 +13,7 @@ import {
   sfWaveform,
   sfTextPage,
   sfMagnifyingglass,
+  sfRectangle3Group,
 } from "@bradleyhodges/sfsymbols";
 import { adjacentTab, tabTitle, type VaultTab } from "@/lib/tabs";
 import { getElectronAPI } from "@/lib/electron";
@@ -36,6 +37,7 @@ function tabIcon(tab: VaultTab) {
       images: sfPhoto,
       links: sfLink,
       audio: sfWaveform,
+      boards: sfRectangle3Group,
     }[tab.view.activeFilter] ?? sfTextPage
   );
 }

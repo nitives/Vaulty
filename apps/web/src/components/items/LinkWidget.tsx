@@ -11,6 +11,7 @@ import { ProgressiveBlur } from "../ui/ProgressiveBlur";
 
 interface LinkWidgetProps {
   item: Item;
+  fullWidth?: boolean;
 }
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
@@ -46,7 +47,7 @@ function getBackgroundColor(isDark: boolean, color?: string): string {
   return `rgb(${Math.floor(rgb.r * lightMultiplier + 255 * (1 - lightMultiplier))}, ${Math.floor(rgb.g * lightMultiplier + 255 * (1 - lightMultiplier))}, ${Math.floor(rgb.b * lightMultiplier + 255 * (1 - lightMultiplier))}`;
 }
 
-export const LinkWidget = ({ item }: LinkWidgetProps) => {
+export const LinkWidget = ({ item, fullWidth = false }: LinkWidgetProps) => {
   const [failedImagePath, setFailedImagePath] = useState<string | null>(null);
   const rawImagePath = item.metadata?.image?.trim() || "";
   const imageUrl = useResolvedMediaUrl(rawImagePath);
@@ -126,6 +127,7 @@ export const LinkWidget = ({ item }: LinkWidgetProps) => {
       target="_blank"
       rel="noopener noreferrer"
       className={clsx(linkWidgetStyles.card)}
+      style={fullWidth ? { width: "100%" } : undefined}
     >
       {showImage && (
         <div className={linkWidgetStyles.imageContainer}>

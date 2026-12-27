@@ -9,6 +9,11 @@ export type VaultBackupFrequency = "off" | "hourly" | "daily" | "weekly";
 export type VaultBackupRetention = number | "infinite";
 
 export interface AppSettings {
+  boards?: {
+    sourceMode: "all" | "selected";
+    pageIds: string[];
+    folderIds: string[];
+  };
   transparency?: boolean;
   titlebarTransparent?: boolean;
   backgroundMaterial?: BackgroundMaterial;

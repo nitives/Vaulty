@@ -67,6 +67,18 @@ same window; unsaved drafts and attachments stay in memory only.
 - Click a tab to select it; use its close button or middle-click to close it.
   Focused tabs also support Left/Right, Home/End, and Delete.
 
+## Boards
+
+Open **Boards** above the sidebar to browse saved items in a **Masonry** layout.
+Text notes have their own cards with editable checklists; images, links, and other
+media use their existing containers.
+Use **Add sources** to include the entire library or specific pages and folders.
+Selected folders include pages in all nested folders and follow future page
+additions and moves. Right-click any sidebar page or folder and choose
+**Add to Boards** to include it directly. Removing a source only changes the board.
+Sources are saved on this device. Search, tags, editing, moving,
+and deleting items work with the same library as Home.
+
 ## Desktop updates
 
 Vaulty uses Electron 44's native macOS window controls and follows the installed

@@ -765,6 +765,7 @@ export async function pullVaultRecords(): Promise<VaultRecordRow[]> {
 export async function subscribeToVaultRecordChanges(
   onChange: () => void,
   signal?: AbortSignal,
+  onDisconnect?: () => void,
 ): Promise<() => void> {
   signal?.throwIfAborted();
   const session = await getSyncSession();
@@ -787,6 +788,8 @@ export async function subscribeToVaultRecordChanges(
   let removal: Promise<unknown> | undefined;
   let timeout: number | undefined;
   let handleAbort: (() => void) | undefined;
+  let subscribed = false;
+  let disconnected = false;
 
   const clearSubscriptionTimeout = () => {
     if (timeout !== undefined) {
@@ -833,8 +836,9 @@ export async function subscribeToVaultRecordChanges(
             if (!removed) onChange();
           },
         )
-        .subscribe((status) => {
+        .subscribe((status, error) => {
           if (status === "SUBSCRIBED") {
+            subscribed = true;
             clearSubscriptionTimeout();
             resolve();
           } else if (
@@ -842,9 +846,18 @@ export async function subscribeToVaultRecordChanges(
             status === "TIMED_OUT" ||
             status === "CLOSED"
           ) {
-            reject(
-              new Error(`Vaulty realtime subscription failed: ${status}.`),
-            );
+            if (removed) return;
+            if (subscribed) {
+              if (!disconnected) {
+                disconnected = true;
+                onDisconnect?.();
+              }
+              return;
+            }
+            reject(new Error(
+              `Vaulty realtime subscription failed: ${status}.${error?.message ? ` ${error.message}` : ""}`,
+              { cause: error },
+            ));
           }
         });
     });

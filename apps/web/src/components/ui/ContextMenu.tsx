@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import SFIcon from "@bradleyhodges/sfsymbols-react";
@@ -29,6 +29,14 @@ export function ContextMenu({
   items,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!isOpen || !menu) return;
+    const { width, height } = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - width))}px`;
+    menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - height))}px`;
+  }, [isOpen, x, y, items.length]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
